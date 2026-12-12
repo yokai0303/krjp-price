@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>한일 가격비교</title>
+<meta name="description" content="유니클로 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="한일 가격비교">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f5f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1d1d1f,#f5f5f7);--sub:light-dark(#6e6e73,#98989d);--line:light-dark(#e5e5ea,#2c2c2e);--acc:light-dark(#d70015,#ff453a);--good:light-dark(#0a7d3e,#30d158);--field:light-dark(#ececf0,#2c2c2e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Pretendard,-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:760px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px 48px}
+.card{background:var(--card);border-radius:18px;padding:18px}
+.small{font-size:13px;color:var(--sub)}
+.num{font-variant-numeric:tabular-nums}
+input,button,select{font:inherit;color:inherit}
+input{width:100%;font-size:16px;padding:11px 12px;border:0;border-radius:10px;background:var(--field);outline:none;min-height:44px}
+button{cursor:pointer;border:0;background:none;min-height:44px;white-space:nowrap}
+input:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:4px 2px 16px}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
+.gear{width:44px;height:44px;border-radius:12px;background:var(--card);display:grid;place-items:center;flex:none}
+.gear svg{width:22px;height:22px}
+.set{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.set.on{display:grid}
+.set label{display:grid;gap:6px;font-size:13px;color:var(--sub)}
+.tog{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:15px;color:var(--ink)}
+.sw{position:relative;width:51px;height:31px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer;min-height:0}
+.sw span{position:absolute;inset:0;border-radius:31px;background:var(--line);transition:.2s}
+.sw span::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px #0003;transition:.2s}
+.sw input:checked+span{background:var(--good)}
+.sw input:checked+span::after{transform:translateX(20px)}
+</style>
+<header>
+  <div><h1>한일 가격비교</h1><div class="small" id="upd">불러오는 중…</div></div>
+  <button class="gear" id="gearBtn" aria-label="설정" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+</header>
+<section class="card set" id="set">
+  <label>환율 (100엔당 원)<input id="rate" type="number" inputmode="decimal" step="0.01"></label>
+  <label>카드·환전 수수료 (%)<input id="fee" type="number" inputmode="decimal" step="0.1"></label>
+  <div class="tog"><div>면세 적용<div class="small">일본 합계 5,000엔 이상이면 소비세 10% 제외</div></div><label class="sw"><input id="tax" type="checkbox"><span></span></label></div>
+  <div class="small" id="rateNote" style="grid-column:1/-1"></div>
+</section>
+
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--field);border-radius:12px;padding:3px;margin-bottom:14px}
+.tabs button{border-radius:10px;min-height:40px;font-weight:600;color:var(--sub)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+</style>
+<nav class="tabs" role="tablist">
+  <button role="tab" id="tS" aria-selected="true">검색</button>
+  <button role="tab" id="tC" aria-selected="false">비교 목록 <span id="cCnt" class="num"></span></button>
+</nav>
+
+<style>
+.sbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px;margin:-6px 0 0}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.chips button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;background:var(--card);color:var(--sub);font-size:14px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.list{display:grid;gap:10px}
+.pr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start}
+.pr img,.pr .ph{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--field)}
+.nm{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.nm .small{font-weight:400}
+.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.grid3 em{font-style:normal;font-size:12px;color:var(--sub)}
+.grid3 div{display:grid;gap:1px;align-content:start}
+.grid3 b{font-size:15px}
+.grid3 .r{text-align:right}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin-left:4px;vertical-align:1px;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.lk{display:flex;gap:14px;font-size:13px;flex-wrap:wrap}
+.lk a{color:var(--sub);text-decoration:none;border-bottom:1px solid var(--line)}
+.add{min-height:36px;padding:0 14px;border-radius:18px;background:var(--field);font-size:14px;font-weight:600}
+.add.done{background:var(--ink);color:var(--bg)}
+.more{width:100%;margin-top:12px;border-radius:12px;background:var(--card);font-weight:600}
+.empty{text-align:center;color:var(--sub);padding:32px 20px}
+</style>
+<section id="vS">
+  <div class="sbar">
+    <input id="q" type="search" placeholder="품번 6자리 또는 상품명 (예: 히트텍)" autocomplete="off" enterkeyhint="search">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="small" id="resInfo" style="margin:4px 4px 10px"></div>
+  <div class="list" id="res"></div>
+  <button class="more" id="moreBtn" hidden>더 보기</button>
+</section>
+
+<style>
+.hero{display:grid;gap:4px;margin-bottom:12px}
+.hero .big{font-size:40px;font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.save{color:var(--good)}.lose{color:var(--acc)}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.tot b{display:block;font-size:16px}
+.qty{display:flex;align-items:center;gap:2px;background:var(--field);border-radius:18px}
+.qty button{width:36px;min-height:36px;font-size:18px}
+.qty span{min-width:20px;text-align:center;font-weight:600}
+.man{display:grid;gap:10px;margin-top:12px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{background:var(--ink);color:var(--bg);border-radius:12px;font-weight:600}
+.ghost{color:var(--sub);font-size:14px;min-height:32px}
+</style>
+<section id="vC" hidden>
+  <div class="card hero">
+    <div class="small" id="hL">일본에서 사면</div>
+    <div class="big num" id="hB">-</div>
+    <div class="small num" id="hS"></div>
+    <div class="tot num">
+      <div><span class="small">한국 합계</span><b id="tK">-</b></div>
+      <div><span class="small">일본 합계(환산)</span><b id="tJ">-</b></div>
+      <div><span class="small">상품 수</span><b id="tN">-</b></div>
+    </div>
+  </div>
+  <div class="list" id="cart"></div>
+  <div style="display:flex;justify-content:space-between;margin:12px 4px 0"><button class="ghost" id="manBtn">+ 직접 입력 (무지 등)</button><button class="ghost" id="clr">전체 삭제</button></div>
+  <div class="card man" id="man" hidden>
+    <div class="row2"><input id="mName" placeholder="상품명"><input id="mCode" placeholder="품번 (선택)"></div>
+    <div class="row2"><input id="mKr" type="number" inputmode="numeric" placeholder="한국가 (원)"><input id="mJp" type="number" inputmode="numeric" placeholder="일본가 (엔)"></div>
+    <button class="btn" id="mAdd">목록에 추가</button>
+  </div>
+</section>
+
+<p class="small" style="margin:24px 4px 0">가격은 유니클로 한국·일본 공식몰 기준이며 몇 시간마다 자동 갱신돼요. 일본가는 세금 포함 가격이고, 실제 매장가·면세 조건과 다를 수 있어요.</p>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const won=n=>'₩'+Math.round(n).toLocaleString('ko-KR');
+const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='krjp-v1';
+let st={rate:null,rateManual:false,fee:0,tax:false,cart:[],filter:'all'};
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let DATA=[],shown=40,autoRate=null,autoRateSrc='';
+
+const R=()=>(+st.rate||848)/100*(1+(+st.fee||0)/100);
+const toW=y=>y*R();
+const linkKr=c=>`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(c)}`;
+const linkJp=c=>`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(c)}`;
+
+/* 설정 */
+$('gearBtn').onclick=()=>{const on=$('set').classList.toggle('on');$('gearBtn').setAttribute('aria-expanded',on)};
+$('fee').value=st.fee;$('tax').checked=st.tax;
+$('rate').oninput=e=>{st.rate=+e.target.value;st.rateManual=true;save();rateNote();renderAll()};
+$('fee').oninput=e=>{st.fee=+e.target.value;save();renderAll()};
+$('tax').onchange=e=>{st.tax=e.target.checked;save();renderCart()};
+function rateNote(){
+  $('rateNote').innerHTML=st.rateManual
+    ?`직접 입력한 환율을 쓰는 중이에요. <button class="ghost" id="rReset" style="text-decoration:underline;min-height:24px">자동 환율로 되돌리기${autoRate?` (${autoRate.toFixed(2)}원)`:''}</button>`
+    :(autoRate?`자동 환율 · ${autoRateSrc}`:'환율을 불러오지 못해 기본값을 쓰고 있어요.');
+  const b=$('rReset');if(b)b.onclick=()=>{st.rateManual=false;if(autoRate)st.rate=autoRate;$('rate').value=st.rate;save();rateNote();renderAll()};
+}
+function setAutoRate(v,src){autoRate=v;autoRateSrc=src;if(!st.rateManual){st.rate=v;save()}$('rate').value=st.rate||848;rateNote();renderAll()}
+$('rate').value=st.rate||848;rateNote();
+
+/* 탭 */
+function tab(c){$('tS').setAttribute('aria-selected',!c);$('tC').setAttribute('aria-selected',c);$('vS').hidden=c;$('vC').hidden=!c;if(c)renderCart()}
+$('tS').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
+
+/* 검색 */
+const FILTERS=[['all','전체'],['cheap','일본이 싼 순'],['sale','세일 중'],['both','양쪽 다 있는 것']];
+$('chips').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" aria-pressed="${st.filter===k}">${l}</button>`).join('');
+$('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.filter=b.dataset.f;save();[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));shown=40;renderRes()};
+let tmr;$('q').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{shown=40;renderRes()},150)};
+$('moreBtn').onclick=()=>{shown+=40;renderRes()};
+
+const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+function results(){
+  const q=norm($('q').value);
+  let r=DATA;
+  if(q)r=r.filter(d=>d.code.includes(q)||d.key.includes(q));
+  if(st.filter==='sale')r=r.filter(d=>(d.krw&&d.krw<d.krwBase)||(d.jpy&&d.jpy<d.jpyBase));
+  if(st.filter==='both'||st.filter==='cheap')r=r.filter(d=>d.krw&&d.jpy);
+  if(st.filter==='cheap')r=[...r].sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
+  else if(!q)r=[...r].filter(d=>d.krw&&d.jpy).sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
+  return r;
+}
+function card(d){
+  const jw=d.jpy?toW(d.jpy):null;
+  let diff='';
+  if(d.krw&&jw){const p=(d.krw-jw)/d.krw*100;diff=`<div class="r"><span class="small">${p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p>=0?'save':'lose'}">${p>=0?'-':'+'}${Math.abs(p).toFixed(0)}%</b></div>`}
+  else diff=`<div class="r"><span class="small">비교</span><b class="small">${d.krw?'일본 없음':'한국 없음'}</b></div>`;
+  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual);
+  return `<article class="card pr">${d.img?`<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+  <div><div class="nm">${esc(d.nameKr||d.nameJp)}<div class="small">${esc(d.code)}${d.nameKr&&d.nameJp?' · '+esc(d.nameJp):''}</div></div>
+  <div class="grid3 num">
+    <div><span class="small">한국${d.krw&&d.krw<d.krwBase?'<span class="badge">세일</span>':''}</span><b>${d.krw?won(d.krw):'-'}</b></div>
+    <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'-'}</b>${d.jpy?`<em>${yen(d.jpy)}</em>`:''}</div>
+    ${diff}
+  </div>
+  <div class="foot"><div class="lk"><a href="${linkKr(d.code)}" target="_blank" rel="noopener">한국몰</a><a href="${linkJp(d.code)}" target="_blank" rel="noopener">일본몰</a></div>
+  <button class="add${inCart?' done':''}" data-code="${esc(d.code)}">${inCart?'담김':'담기'}</button></div></div></article>`;
+}
+function renderRes(){
+  if(!DATA.length){$('res').innerHTML='<div class="card empty">가격 데이터를 준비하는 중이에요.<br>첫 수집이 끝나면 여기에 상품이 보여요.</div>';$('resInfo').textContent='';$('moreBtn').hidden=true;return}
+  const r=results(),q=$('q').value.trim();
+  $('resInfo').textContent=q?`'${q}' 검색 결과 ${r.length.toLocaleString()}개`:(st.filter==='all'?'일본이 더 싼 순서로 보여드려요':`${r.length.toLocaleString()}개`);
+  $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>품번 6자리나 다른 이름으로 검색해 보세요.</div>';
+  $('moreBtn').hidden=r.length<=shown;
+}
+$('res').onclick=e=>{
+  const b=e.target.closest('.add');if(!b)return;
+  const d=DATA.find(x=>x.code===b.dataset.code);if(!d)return;
+  const i=st.cart.findIndex(c=>c.code===d.code&&!c.manual);
+  if(i>=0)st.cart.splice(i,1);
+  else st.cart.unshift({code:d.code,name:d.nameKr||d.nameJp,kr:d.krw,jp:d.jpy,img:d.img,q:1});
+  save();b.classList.toggle('done',i<0);b.textContent=i<0?'담김':'담기';cartCount();
+};
+
+/* 비교 목록 */
+function cartCount(){const n=st.cart.reduce((a,c)=>a+c.q,0);$('cCnt').textContent=n?`(${n})`:''}
+function renderCart(){
+  cartCount();
+  const live=new Map(DATA.map(d=>[d.code,d]));
+  st.cart.forEach(c=>{if(!c.manual&&live.has(c.code)){const d=live.get(c.code);c.kr=d.krw;c.jp=d.jpy}});
+  const yenSum=st.cart.reduce((a,c)=>a+(c.jp||0)*c.q,0);
+  const tf=st.tax&&yenSum>=5000?1/1.1:1;
+  let tk=0,tj=0;
+  $('cart').innerHTML=st.cart.map((c,i)=>{
+    const kr=(c.kr||0)*c.q,jw=c.jp?toW(c.jp*tf)*c.q:0;
+    if(c.kr&&c.jp){tk+=kr;tj+=jw}
+    const p=c.kr&&c.jp?(kr-jw)/kr*100:null;
+    return `<article class="card pr">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+    <div><div class="nm">${esc(c.name||c.code||'상품')}<div class="small">${esc(c.code||'직접 입력')}</div></div>
+    <div class="grid3 num"><div><span class="small">한국</span><b>${c.kr?won(kr):'-'}</b></div><div><span class="small">일본</span><b>${c.jp?won(jw):'-'}</b>${c.jp?`<em>${yen(c.jp*c.q)}</em>`:''}</div>
+    <div class="r"><span class="small">${p==null?'비교':p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p==null?'small':p>=0?'save':'lose'}">${p==null?'불가':(p>=0?'-':'+')+Math.abs(p).toFixed(0)+'%'}</b></div></div>
+    <div class="foot"><div class="qty"><button data-i="${i}" data-d="-1" aria-label="빼기">−</button><span class="num">${c.q}</span><button data-i="${i}" data-d="1" aria-label="더하기">+</button></div><button class="ghost" data-del="${i}">삭제</button></div></div></article>`;
+  }).join('')||'<div class="card empty">검색 탭에서 상품을 담아 보세요.</div>';
+  const d=tk-tj,hb=$('hB');
+  if(!tk){hb.textContent='-';hb.className='big num';$('hS').textContent='';$('hL').textContent='일본에서 사면'}
+  else{$('hL').textContent=d>=0?'일본에서 사면 이만큼 아껴요':'일본에서 사면 이만큼 더 비싸요';hb.textContent=won(Math.abs(d));hb.className='big num '+(d>=0?'save':'lose');$('hS').textContent=`한국가 대비 ${Math.abs(d/tk*100).toFixed(1)}% ${d>=0?'저렴':'비쌈'}${tf<1?' · 면세 적용':''}`}
+  $('tK').textContent=tk?won(tk):'-';$('tJ').textContent=tj?won(tj):'-';$('tN').textContent=st.cart.reduce((a,c)=>a+c.q,0)+'개';
+}
+$('cart').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!=null){st.cart.splice(+b.dataset.del,1)}
+  else if(b.dataset.i!=null){const c=st.cart[+b.dataset.i];c.q=Math.max(1,c.q+ +b.dataset.d)}
+  save();renderCart();
+};
+$('manBtn').onclick=()=>{$('man').hidden=!$('man').hidden;if(!$('man').hidden)$('mName').focus()};
+$('mAdd').onclick=()=>{
+  const kr=+$('mKr').value,jp=+$('mJp').value;
+  if(!kr||!jp){($('mKr').value?$('mJp'):$('mKr')).focus();return}
+  st.cart.unshift({manual:true,code:$('mCode').value.trim(),name:$('mName').value.trim(),kr,jp,q:1});
+  ['mName','mCode','mKr','mJp'].forEach(k=>$(k).value='');save();renderCart();
+};
+let armed=0;
+$('clr').onclick=e=>{if(!st.cart.length)return;if(!armed){armed=1;e.target.textContent='한 번 더 누르면 삭제';setTimeout(()=>{armed=0;e.target.textContent='전체 삭제'},2500);return}armed=0;e.target.textContent='전체 삭제';st.cart=[];save();renderCart()};
+
+function renderAll(){renderRes();if(!$('vC').hidden)renderCart()}
+
+/* 데이터 */
+fetch('data/uniqlo.json?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
+  DATA=(j.items||[]).map(a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],key:norm(a[1]+a[2])}));
+  if(j.updated){const t=new Date(j.updated);$('upd').textContent=`유니클로 ${DATA.length.toLocaleString()}개 · ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`}
+  else $('upd').textContent='첫 가격 수집 준비 중';
+  if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
+  renderAll();cartCount();
+}).catch(()=>{$('upd').textContent='데이터를 불러오지 못했어요';renderAll()});
+fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(j=>{if(j?.rates?.KRW)setAutoRate(Math.round(j.rates.KRW*10000)/100,'실시간 환율 (open.er-api.com)')}).catch(()=>{});
+cartCount();
+}
+</script>
+</body>
+</html>
