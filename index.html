@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>한일 가격비교</title>
-<meta name="description" content="유니클로 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
+<meta name="description" content="유니클로·나이키 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,13 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .tabs button{border-radius:10px;min-height:40px;font-weight:600;color:var(--sub)}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
 </style>
+<style>
+.brands{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.brands button{min-height:52px;border-radius:14px;background:var(--card);border:1.5px solid transparent;color:var(--sub);padding:0 10px}
+.brands button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
+.wm{font-weight:800;font-size:16px;letter-spacing:.02em}
+</style>
+<div class="brands" id="brands" role="group" aria-label="브랜드"></div>
 <nav class="tabs" role="tablist">
   <button role="tab" id="tS" aria-selected="true">검색</button>
   <button role="tab" id="tC" aria-selected="false">비교 목록 <span id="cCnt" class="num"></span></button>
@@ -80,7 +87,8 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .pr img,.pr .ph{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--field)}
 .nm{font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .nm .small{font-weight:400}
-.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:10px}
+.grid3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;margin-top:10px}
+@media(max-width:400px){.grid3 b{font-size:13.5px!important}.grid3{gap:10px}}
 .grid3 em{font-style:normal;font-size:12px;color:var(--sub)}
 .grid3 div{display:grid;gap:1px;align-content:start}
 .grid3 b{font-size:15px}
@@ -171,7 +179,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 
 <div class="sh" id="sh" hidden><div class="bd" id="bd"></div><div class="pn" role="dialog" aria-modal="true" aria-label="상품 미리보기" id="pn"></div></div>
 
-<p class="small" style="margin:24px 4px 0">가격은 유니클로 한국·일본 공식몰 기준이며 몇 시간마다 자동 갱신돼요. 일본가는 세금 포함 가격이고, 실제 매장가·면세 조건과 다를 수 있어요.</p>
+<p class="small" style="margin:24px 4px 0">가격은 각 브랜드 한국·일본 공식몰 기준이며 몇 시간마다 자동 갱신돼요. 일본가는 세금 포함 가격이고, 실제 매장가·면세 조건과 다를 수 있어요.</p>
 </main>
 
 <script>
@@ -181,15 +189,27 @@ const won=n=>'₩'+Math.round(n).toLocaleString('ko-KR');
 const yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='krjp-v1';
-let st={rate:null,rateManual:false,fee:0,tax:false,cart:[],filter:'all'};
+let st={rate:null,rateManual:false,fee:0,tax:false,cart:[],filter:'all',brand:'uniqlo'};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 let DATA=[],shown=40,autoRate=null,autoRateSrc='';
 
 const R=()=>(+st.rate||848)/100*(1+(+st.fee||0)/100);
 const toW=y=>y*R();
-const linkKr=(c,d)=>d&&d.krId?`https://www.uniqlo.com/kr/ko/products/${d.krId}/${d.krPg}`:`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(c)}`;
-const linkJp=(c,d)=>d&&d.jpId?`https://www.uniqlo.com/jp/ja/products/${d.jpId}/${d.jpPg}`:`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(c)}`;
+const BRANDS={
+  uniqlo:{name:'유니클로',file:'data/uniqlo.json',hist:'data/history.json',ph:'품번 6자리 또는 상품명 (예: 히트텍)',
+    parse:(a,IB)=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0}),
+    kr:d=>d.krId?`https://www.uniqlo.com/kr/ko/products/${d.krId}/${d.krPg}`:`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(d.code)}`,
+    jp:d=>d.jpId?`https://www.uniqlo.com/jp/ja/products/${d.jpId}/${d.jpPg}`:`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(d.code)}`},
+  nike:{name:'나이키',file:'data/nike.json',hist:'data/history-nike.json',ph:'품번 (예: CW2288-111) 또는 상품명',
+    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krSlug:a[8]||'',jpSlug:a[9]||'',sub:a[10]||a[11]||'',imgs:[a[7],a[12]].filter(Boolean),colors:0}),
+    kr:d=>d.krSlug?`https://www.nike.com/kr/t/${d.krSlug}/${d.code}`:`https://www.nike.com/kr/w?q=${encodeURIComponent(d.code)}`,
+    jp:d=>d.jpSlug?`https://www.nike.com/jp/t/${d.jpSlug}/${d.code}`:`https://www.nike.com/jp/w?q=${encodeURIComponent(d.code)}`}
+};
+if(!BRANDS[st.brand])st.brand='uniqlo';
+const CACHE={},META={};
+const linkKr=(c,d)=>BRANDS[d?.b||st.brand].kr(d||{code:c});
+const linkJp=(c,d)=>BRANDS[d?.b||st.brand].jp(d||{code:c});
 
 /* 설정 */
 $('gearBtn').onclick=()=>{const on=$('set').classList.toggle('on');$('gearBtn').setAttribute('aria-expanded',on)};
@@ -233,29 +253,30 @@ function card(d){
   let diff='';
   if(d.krw&&jw){const p=(d.krw-jw)/d.krw*100;diff=`<div class="r"><span class="small">${p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p>=0?'save':'lose'}">${p>=0?'-':'+'}${Math.abs(p).toFixed(0)}%</b></div>`}
   else diff=`<div class="r"><span class="small">비교</span><b class="small">${d.krw?'일본 없음':'한국 없음'}</b></div>`;
-  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual);
-  return `<article class="card pr" data-open="${esc(d.code)}">${d.img?`<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual&&(c.b||'uniqlo')===d.b);
+  return `<article class="card pr" data-open="${esc(d.code)}" data-b="${d.b}">${d.img?`<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
   <div><div class="nm">${esc(d.nameKr||d.nameJp)}<div class="small">${esc(d.code)}${d.nameKr&&d.nameJp?' · '+esc(d.nameJp):''}</div></div>
   <div class="grid3 num">
     <div><span class="small">한국${d.krw&&d.krw<d.krwBase?'<span class="badge">세일</span>':''}</span><b>${d.krw?won(d.krw):'-'}</b></div>
     <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'-'}</b>${d.jpy?`<em>${yen(d.jpy)}</em>`:''}</div>
     ${diff}
   </div>
-  <div class="foot"><button class="more2" data-open="${esc(d.code)}">자세히 보기</button>
+  <div class="foot"><button class="more2" data-open="${esc(d.code)}" data-b="${d.b}">자세히 보기</button>
   <button class="add${inCart?' done':''}" data-code="${esc(d.code)}">${inCart?'담김':'담기'}</button></div></div></article>`;
 }
 function renderRes(){
-  if(!DATA.length){$('res').innerHTML='<div class="card empty">가격 데이터를 준비하는 중이에요.<br>첫 수집이 끝나면 여기에 상품이 보여요.</div>';$('resInfo').textContent='';$('moreBtn').hidden=true;return}
+  if(!DATA.length){$('res').innerHTML='<div class="card empty">상품을 불러오는 중이에요.</div>';$('resInfo').textContent='';$('moreBtn').hidden=true;return}
   const r=results(),q=$('q').value.trim();
   $('resInfo').textContent=q?`'${q}' 검색 결과 ${r.length.toLocaleString()}개`:(st.filter==='all'?'일본이 더 싼 순서로 보여드려요':`${r.length.toLocaleString()}개`);
   $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>품번 6자리나 다른 이름으로 검색해 보세요.</div>';
   $('moreBtn').hidden=r.length<=shown;
 }
-function openSheet(code){
-  const d=DATA.find(x=>x.code===code);if(!d)return;
+async function openSheet(code,b){
+  b=b||st.brand;if(!CACHE[b])await loadBrand(b,true);
+  const d=(CACHE[b]||[]).find(x=>x.code===code);if(!d)return;
   const imgs=d.imgs.length?d.imgs:(d.img?[d.img]:[]);
   const jw=d.jpy?toW(d.jpy):null,p=d.krw&&jw?(d.krw-jw)/d.krw*100:null;
-  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual);
+  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual&&(c.b||'uniqlo')===d.b);
   const rate=d.krRc?`한국 리뷰 ★${(+d.krRate).toFixed(1)} (${d.krRc.toLocaleString()})`:'';
   const rateJ=d.jpRc?`일본 리뷰 ★${(+d.jpRate).toFixed(1)} (${d.jpRc.toLocaleString()})`:'';
   $('pn').innerHTML=`<button class="x" id="shX" aria-label="닫기">×</button><div class="sc">
@@ -269,7 +290,7 @@ function openSheet(code){
     </div>
     ${p!=null?`<div class="verdict num" style="background:color-mix(in srgb,${p>=0?'var(--good)':'var(--acc)'} 12%,transparent);color:${p>=0?'var(--good)':'var(--acc)'}">${p>=0?`일본에서 사면 ${won(d.krw-jw)} 아껴요 (${p.toFixed(0)}%)`:`한국이 ${won(jw-d.krw)} 더 싸요 (${(-p).toFixed(0)}%)`}</div>`:''}
     <div class="hist" id="hist"></div>
-    <div class="meta small">${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
+    <div class="meta small">${d.sub?`<span>${esc(d.sub)}</span>`:''}${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
     <div class="acts">
       ${d.krw?`<a href="${linkKr(d.code,d)}" target="_blank" rel="noopener">한국몰</a>`:'<span></span>'}
       ${d.jpy?`<a href="${linkJp(d.code,d)}" target="_blank" rel="noopener">일본몰</a>`:'<span></span>'}
@@ -284,11 +305,11 @@ function openSheet(code){
   $('shX').focus();
   drawHist(d);
 }
-let HIST=null;
-function loadHist(){if(!HIST)HIST=fetch('data/history.json?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).catch(()=>({}));return HIST}
+const HIST={};
+function loadHist(b){if(!HIST[b])HIST[b]=fetch(BRANDS[b].hist+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).catch(()=>({}));return HIST[b]}
 async function drawHist(d){
   const box=$('hist');if(!box)return;
-  const h=((await loadHist())[d.code]||[]).filter(x=>x[1]||x[2]);
+  const h=((await loadHist(d.b))[d.code]||[]).filter(x=>x[1]||x[2]);
   if($('hist')!==box)return;
   if(!h.length){box.innerHTML='';return}
   const first=h[0][0].slice(5).replace('-','/');
@@ -312,14 +333,14 @@ function closeSheet(){$('sh').hidden=true;document.body.style.overflow=''}
 $('bd').onclick=closeSheet;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)closeSheet()});
 function toggleCart(d){
-  const i=st.cart.findIndex(c=>c.code===d.code&&!c.manual);
+  const i=st.cart.findIndex(c=>c.code===d.code&&!c.manual&&(c.b||'uniqlo')===d.b);
   if(i>=0)st.cart.splice(i,1);
-  else st.cart.unshift({code:d.code,name:d.nameKr||d.nameJp,kr:d.krw,jp:d.jpy,img:d.img,q:1});
+  else st.cart.unshift({b:d.b,code:d.code,name:d.nameKr||d.nameJp,kr:d.krw,jp:d.jpy,img:d.img,q:1});
   save();cartCount();return i<0;
 }
 $('res').onclick=e=>{
   const b=e.target.closest('.add');
-  if(!b){const o=e.target.closest('[data-open]');if(o&&!e.target.closest('a'))openSheet(o.dataset.open);return}
+  if(!b){const o=e.target.closest('[data-open]');if(o&&!e.target.closest('a'))openSheet(o.dataset.open,o.dataset.b);return}
   const d=DATA.find(x=>x.code===b.dataset.code);if(!d)return;
   const added=toggleCart(d);b.classList.toggle('done',added);b.textContent=added?'담김':'담기';
 };
@@ -328,8 +349,7 @@ $('res').onclick=e=>{
 function cartCount(){const n=st.cart.reduce((a,c)=>a+c.q,0);$('cCnt').textContent=n?`(${n})`:''}
 function renderCart(){
   cartCount();
-  const live=new Map(DATA.map(d=>[d.code,d]));
-  st.cart.forEach(c=>{if(!c.manual&&live.has(c.code)){const d=live.get(c.code);c.kr=d.krw;c.jp=d.jpy}});
+  st.cart.forEach(c=>{const L=CACHE[c.b||'uniqlo'];if(c.manual||!L)return;const d=L.find(x=>x.code===c.code);if(d){c.kr=d.krw;c.jp=d.jpy}});
   const yenSum=st.cart.reduce((a,c)=>a+(c.jp||0)*c.q,0);
   const tf=st.tax&&yenSum>=5000?1/1.1:1;
   let tk=0,tj=0;
@@ -337,8 +357,8 @@ function renderCart(){
     const kr=(c.kr||0)*c.q,jw=c.jp?toW(c.jp*tf)*c.q:0;
     if(c.kr&&c.jp){tk+=kr;tj+=jw}
     const p=c.kr&&c.jp?(kr-jw)/kr*100:null;
-    return `<article class="card pr"${c.manual?'':` data-open="${esc(c.code)}"`}>${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
-    <div><div class="nm">${esc(c.name||c.code||'상품')}<div class="small">${esc(c.code||'직접 입력')}</div></div>
+    return `<article class="card pr"${c.manual?'':` data-open="${esc(c.code)}" data-b="${c.b||'uniqlo'}"`}>${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+    <div><div class="nm">${esc(c.name||c.code||'상품')}<div class="small">${c.manual?'직접 입력':esc(BRANDS[c.b||'uniqlo']?.name||'')+' · '+esc(c.code)}${c.manual&&c.code?' · '+esc(c.code):''}</div></div>
     <div class="grid3 num"><div><span class="small">한국</span><b>${c.kr?won(kr):'-'}</b></div><div><span class="small">일본</span><b>${c.jp?won(jw):'-'}</b>${c.jp?`<em>${yen(c.jp*c.q)}</em>`:''}</div>
     <div class="r"><span class="small">${p==null?'비교':p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p==null?'small':p>=0?'save':'lose'}">${p==null?'불가':(p>=0?'-':'+')+Math.abs(p).toFixed(0)+'%'}</b></div></div>
     <div class="foot"><div class="qty"><button data-i="${i}" data-d="-1" aria-label="빼기">−</button><span class="num">${c.q}</span><button data-i="${i}" data-d="1" aria-label="더하기">+</button></div><button class="ghost" data-del="${i}">삭제</button></div></div></article>`;
@@ -349,7 +369,7 @@ function renderCart(){
   $('tK').textContent=tk?won(tk):'-';$('tJ').textContent=tj?won(tj):'-';$('tN').textContent=st.cart.reduce((a,c)=>a+c.q,0)+'개';
 }
 $('cart').onclick=e=>{
-  const b=e.target.closest('button');if(!b){const o=e.target.closest('[data-open]');if(o)openSheet(o.dataset.open);return}
+  const b=e.target.closest('button');if(!b){const o=e.target.closest('[data-open]');if(o)openSheet(o.dataset.open,o.dataset.b);return}
   if(b.dataset.del!=null){st.cart.splice(+b.dataset.del,1)}
   else if(b.dataset.i!=null){const c=st.cart[+b.dataset.i];c.q=Math.max(1,c.q+ +b.dataset.d)}
   save();renderCart();
@@ -367,14 +387,33 @@ $('clr').onclick=e=>{if(!st.cart.length)return;if(!armed){armed=1;e.target.textC
 function renderAll(){renderRes();if(!$('vC').hidden)renderCart()}
 
 /* 데이터 */
-fetch('data/uniqlo.json?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
-  const IB=j.imgBase||'';
-  DATA=(j.items||[]).map(a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0,key:norm(a[1]+a[2])}));
-  if(j.updated){const t=new Date(j.updated);$('upd').textContent=`유니클로 ${DATA.length.toLocaleString()}개 · ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`}
-  else $('upd').textContent='첫 가격 수집 준비 중';
-  if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
-  renderAll();cartCount();
-}).catch(()=>{$('upd').textContent='데이터를 불러오지 못했어요';renderAll()});
+function fmtT(t){return `${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
+function loadBrand(b,quiet){
+  if(CACHE[b])return Promise.resolve(CACHE[b]);
+  return fetch(BRANDS[b].file+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
+    const IB=j.imgBase||'';
+    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);return d});
+    META[b]=j;if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
+    return CACHE[b];
+  }).catch(()=>{CACHE[b]=null;return []});
+}
+async function showBrand(b){
+  st.brand=b;save();
+  [...$('brands').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b));
+  $('q').placeholder=BRANDS[b].ph;
+  $('upd').textContent=`${BRANDS[b].name} 불러오는 중…`;
+  DATA=[];renderRes();
+  await loadBrand(b);
+  if(st.brand!==b)return;
+  DATA=CACHE[b]||[];
+  const j=META[b];
+  $('upd').textContent=j?.updated?`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신`:'데이터를 불러오지 못했어요';
+  shown=40;renderAll();cartCount();
+  if(st.cart.some(c=>c.b&&c.b!==b&&!c.manual))Object.keys(BRANDS).forEach(x=>{if(st.cart.some(c=>c.b===x))loadBrand(x)});
+}
+$('brands').innerHTML=Object.entries(BRANDS).map(([k,v])=>`<button data-b="${k}" aria-pressed="${k===st.brand}"><span class="wm wm-${k}">${v.name}</span></button>`).join('');
+$('brands').onclick=e=>{const x=e.target.closest('button');if(x&&x.dataset.b!==st.brand){$('q').value='';showBrand(x.dataset.b)}};
+showBrand(st.brand);
 fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(j=>{if(j?.rates?.KRW)setAutoRate(Math.round(j.rates.KRW*10000)/100,'실시간 환율 (open.er-api.com)')}).catch(()=>{});
 cartCount();
 }
