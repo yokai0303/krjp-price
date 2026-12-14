@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>한일 가격비교</title>
-<meta name="description" content="유니클로·나이키 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
+<meta name="description" content="유니클로·나이키·살로몬 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,6 +123,18 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .cmp b{font-size:20px}
 .verdict{border-radius:14px;padding:12px 14px;font-weight:600;margin-bottom:14px}
 .meta{display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:16px}
+.store{background:var(--field);border-radius:14px;padding:12px 14px;margin:0 0 16px;display:grid;gap:8px}
+.store label{font-size:15px;font-weight:600}
+.sty{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:0 12px}
+.sty span{font-weight:700;color:var(--sub)}
+.sty:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.sty input{background:none;padding-left:0;font-weight:600;font-size:18px}
+.sty input:focus-visible{outline:none}
+.sty input::-webkit-inner-spin-button,.sty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sty input{-moz-appearance:textfield}
+.str{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;font-size:14px}
+.str b{font-size:16px;color:var(--ink)}
+.str .r{text-align:right;font-weight:600}
 .hist{margin:4px 0 16px}
 .hist h4{font-size:15px;margin:0 0 8px}
 .hist svg{display:block;width:100%;height:120px}
@@ -204,7 +216,11 @@ const BRANDS={
   nike:{name:'나이키',file:'data/nike.json',hist:'data/history-nike.json',ph:'품번 (예: CW2288-111) 또는 상품명',
     parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krSlug:a[8]||'',jpSlug:a[9]||'',sub:a[10]||a[11]||'',imgs:[a[7],a[12]].filter(Boolean),colors:0}),
     kr:d=>d.krSlug?`https://www.nike.com/kr/t/${d.krSlug}/${d.code}`:`https://www.nike.com/kr/w?q=${encodeURIComponent(d.code)}`,
-    jp:d=>d.jpSlug?`https://www.nike.com/jp/t/${d.jpSlug}/${d.code}`:`https://www.nike.com/jp/w?q=${encodeURIComponent(d.code)}`}
+    jp:d=>d.jpSlug?`https://www.nike.com/jp/t/${d.jpSlug}/${d.code}`:`https://www.nike.com/jp/w?q=${encodeURIComponent(d.code)}`},
+  salomon:{name:'살로몬',file:'data/salomon.json',hist:'data/history-salomon.json',ph:'품번 (예: L47452900) 또는 상품명 (예: XT-6)',
+    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
+    kr:d=>d.krH?`https://salomon.co.kr/products/${d.krH}`:`https://salomon.co.kr/search?type=product&q=${encodeURIComponent(d.code)}`,
+    jp:d=>d.jpH?`https://salomon.jp/products/${d.jpH}`:`https://salomon.jp/search?q=${encodeURIComponent(d.code)}`}
 };
 if(!BRANDS[st.brand])st.brand='uniqlo';
 const CACHE={},META={};
@@ -289,6 +305,7 @@ async function openSheet(code,b){
       <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'판매 안 함'}</b>${d.jpy?`<span class="small">${yen(d.jpy)}${d.jpy<d.jpyBase?` · <s>${yen(d.jpyBase)}</s>`:''}</span>`:''}</div>
     </div>
     ${p!=null?`<div class="verdict num" style="background:color-mix(in srgb,${p>=0?'var(--good)':'var(--acc)'} 12%,transparent);color:${p>=0?'var(--good)':'var(--acc)'}">${p>=0?`일본에서 사면 ${won(d.krw-jw)} 아껴요 (${p.toFixed(0)}%)`:`한국이 ${won(jw-d.krw)} 더 싸요 (${(-p).toFixed(0)}%)`}</div>`:''}
+    ${d.krw?`<div class="store"><label for="stY">매장 가격표 확인</label><div class="sty"><span>¥</span><input id="stY" type="number" inputmode="numeric" placeholder="${d.jpy||'가격표 엔화'}" value=""></div><div class="small num" id="stR">일본 매장 가격표의 엔화를 넣으면 한국 가격과 바로 비교해요.</div></div>`:''}
     <div class="hist" id="hist"></div>
     <div class="meta small">${d.sub?`<span>${esc(d.sub)}</span>`:''}${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
     <div class="acts">
@@ -303,6 +320,13 @@ async function openSheet(code,b){
   const g=$('gal'),dots=$('dots');
   if(g&&dots)g.onscroll=()=>{const i=Math.round(g.scrollLeft/g.clientWidth);[...dots.children].forEach((x,k)=>x.classList.toggle('on',k===i))};
   $('shX').focus();
+  const sy=$('stY');
+  if(sy)sy.oninput=()=>{
+    const y=+sy.value,out=$('stR');
+    if(!y){out.textContent='일본 매장 가격표의 엔화를 넣으면 한국 가격과 바로 비교해요.';return}
+    const w=toW(y),wf=toW(y/1.1),line=(v,l)=>{const p=(d.krw-v)/d.krw*100;return `<span>${l}</span><b>${won(v)}</b><span class="r ${p>=0?'save':'lose'}">${p>=0?`${won(d.krw-v)} 이득`:`${won(v-d.krw)} 손해`}</span>`};
+    out.innerHTML=`<div class="str num">${line(w,'그대로 사면')}${y>=5500?line(wf,'면세 받으면'):''}</div>${y>=5500?'':'<div style="margin-top:4px">면세는 같은 매장 하루 5,000엔(세전) 이상부터 돼요</div>'}`;
+  };
   drawHist(d);
 }
 const HIST={};
