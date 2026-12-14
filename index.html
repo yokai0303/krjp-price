@@ -98,13 +98,13 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .sh{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sh[hidden]{display:none!important}
 .bd{position:absolute;inset:0;background:#0006}
-.pn{position:relative;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border-radius:20px 20px 0 0;padding:0;animation:up .22s ease-out}
+.pn{position:relative;width:100%;max-width:560px;max-height:92vh;max-height:88dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border-radius:20px 20px 0 0;padding:0;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-@media(min-width:700px){.sh{align-items:center}.pn{border-radius:20px;max-height:88vh}}
-.sc{overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sh{align-items:center}.pn{border-radius:20px;max-height:88vh;max-height:88dvh}}
+.sc{overflow-y:auto;overscroll-behavior:contain}
 .x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;min-height:36px;border-radius:50%;background:#0008;color:#fff;font-size:20px;line-height:1}
 .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--field)}
-.gal img{flex:none;width:100%;aspect-ratio:3/4;max-height:50vh;object-fit:cover;scroll-snap-align:center}
+.gal img{flex:none;width:100%;height:min(calc(min(100vw,560px) * 4 / 3),38vh);height:min(calc(min(100vw,560px) * 4 / 3),36dvh);object-fit:contain;scroll-snap-align:center;background:#f3f3f3}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
 .dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--ink)}
@@ -115,9 +115,9 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .cmp b{font-size:20px}
 .verdict{border-radius:14px;padding:12px 14px;font-weight:600;margin-bottom:14px}
 .meta{display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:16px}
-.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.acts a{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--field);font-weight:600;text-decoration:none;font-size:15px}
-.acts .btn{grid-column:1/-1;min-height:50px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(8px + env(safe-area-inset-bottom));margin-top:4px;border-top:1px solid var(--line)}
+.acts a,.acts .btn{display:grid;place-items:center;min-height:46px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px}
+.acts a{background:var(--field)}
 </style>
 <section id="vS">
   <div class="sbar">
@@ -264,9 +264,9 @@ function openSheet(code){
     ${p!=null?`<div class="verdict num" style="background:color-mix(in srgb,${p>=0?'var(--good)':'var(--acc)'} 12%,transparent);color:${p>=0?'var(--good)':'var(--acc)'}">${p>=0?`일본에서 사면 ${won(d.krw-jw)} 아껴요 (${p.toFixed(0)}%)`:`한국이 ${won(jw-d.krw)} 더 싸요 (${(-p).toFixed(0)}%)`}</div>`:''}
     <div class="meta small">${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
     <div class="acts">
-      ${d.krw?`<a href="${linkKr(d.code,d)}" target="_blank" rel="noopener">한국몰에서 보기</a>`:''}
-      ${d.jpy?`<a href="${linkJp(d.code,d)}" target="_blank" rel="noopener">일본몰에서 보기</a>`:''}
-      <button class="btn" id="shAdd">${inCart?'비교 목록에서 빼기':'비교 목록에 담기'}</button>
+      ${d.krw?`<a href="${linkKr(d.code,d)}" target="_blank" rel="noopener">한국몰</a>`:'<span></span>'}
+      ${d.jpy?`<a href="${linkJp(d.code,d)}" target="_blank" rel="noopener">일본몰</a>`:'<span></span>'}
+      <button class="btn" id="shAdd">${inCart?'목록에서 빼기':'목록에 담기'}</button>
     </div>
   </div></div>`;
   $('sh').hidden=false;document.body.style.overflow='hidden';
