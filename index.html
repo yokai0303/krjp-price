@@ -115,6 +115,12 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .cmp b{font-size:20px}
 .verdict{border-radius:14px;padding:12px 14px;font-weight:600;margin-bottom:14px}
 .meta{display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:16px}
+.hist{margin:4px 0 16px}
+.hist h4{font-size:15px;margin:0 0 8px}
+.hist svg{display:block;width:100%;height:120px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}
+.hgrid div{display:grid;gap:1px}
+.lg{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(8px + env(safe-area-inset-bottom));margin-top:4px;border-top:1px solid var(--line)}
 .acts a,.acts .btn{display:grid;place-items:center;min-height:46px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px}
 .acts a{background:var(--field)}
@@ -262,6 +268,7 @@ function openSheet(code){
       <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'판매 안 함'}</b>${d.jpy?`<span class="small">${yen(d.jpy)}${d.jpy<d.jpyBase?` · <s>${yen(d.jpyBase)}</s>`:''}</span>`:''}</div>
     </div>
     ${p!=null?`<div class="verdict num" style="background:color-mix(in srgb,${p>=0?'var(--good)':'var(--acc)'} 12%,transparent);color:${p>=0?'var(--good)':'var(--acc)'}">${p>=0?`일본에서 사면 ${won(d.krw-jw)} 아껴요 (${p.toFixed(0)}%)`:`한국이 ${won(jw-d.krw)} 더 싸요 (${(-p).toFixed(0)}%)`}</div>`:''}
+    <div class="hist" id="hist"></div>
     <div class="meta small">${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
     <div class="acts">
       ${d.krw?`<a href="${linkKr(d.code,d)}" target="_blank" rel="noopener">한국몰</a>`:'<span></span>'}
@@ -275,6 +282,31 @@ function openSheet(code){
   const g=$('gal'),dots=$('dots');
   if(g&&dots)g.onscroll=()=>{const i=Math.round(g.scrollLeft/g.clientWidth);[...dots.children].forEach((x,k)=>x.classList.toggle('on',k===i))};
   $('shX').focus();
+  drawHist(d);
+}
+let HIST=null;
+function loadHist(){if(!HIST)HIST=fetch('data/history.json?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).catch(()=>({}));return HIST}
+async function drawHist(d){
+  const box=$('hist');if(!box)return;
+  const h=((await loadHist())[d.code]||[]).filter(x=>x[1]||x[2]);
+  if($('hist')!==box)return;
+  if(!h.length){box.innerHTML='';return}
+  const first=h[0][0].slice(5).replace('-','/');
+  const kMin=Math.min(...h.map(x=>x[1]).filter(Boolean)),jMin=Math.min(...h.map(x=>x[2]).filter(Boolean));
+  const mins=`<div class="hgrid num small">${isFinite(kMin)?`<div><span>한국 최저가</span><b style="color:var(--ink)">${won(kMin)}</b></div>`:''}${isFinite(jMin)?`<div><span>일본 최저가</span><b style="color:var(--ink)">${yen(jMin)} · ${won(toW(jMin))}</b></div>`:''}</div>`;
+  if(h.length<2){box.innerHTML=`<h4>가격 기록</h4><div class="small">${first}부터 기록 중이에요. 가격이 바뀌면 여기에 그래프로 보여드려요.</div>${mins}`;return}
+  box.innerHTML=`<h4>가격 기록 <span class="small" style="font-weight:400">${first}부터</span></h4><svg id="hsv" role="img" aria-label="가격 기록 그래프"></svg>
+  <div class="small"><span class="lg" style="background:var(--ink)"></span>한국 &nbsp; <span class="lg" style="background:var(--good)"></span>일본(원화 환산)</div>${mins}`;
+  const svg=$('hsv'),W=svg.clientWidth||300,H=120,P=8;
+  const today=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const pts=[...h,[today,h[h.length-1][1],h[h.length-1][2]]];
+  const t=x=>new Date(x).getTime(),t0=t(pts[0][0]),t1=Math.max(t(today),t0+864e5);
+  const vals=pts.flatMap(x=>[x[1],x[2]?toW(x[2]):null]).filter(Boolean);
+  const lo=Math.min(...vals)*.9,hi=Math.max(...vals)*1.05;
+  const X=x=>P+(t(x)-t0)/(t1-t0)*(W-2*P),Y=v=>H-P-(v-lo)/(hi-lo)*(H-2*P);
+  const path=f=>{let s='',prev=null;for(const x of pts){const v=f(x);if(!v){prev=null;continue}const px=X(x[0]),py=Y(v);s+=prev==null?`M${px},${py}`:`H${px}V${py}`;prev=py}return s};
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML=`<path d="${path(x=>x[1])}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="${path(x=>x[2]&&toW(x[2]))}" fill="none" stroke="var(--good)" stroke-width="2"/>`;
 }
 function closeSheet(){$('sh').hidden=true;document.body.style.overflow=''}
 $('bd').onclick=closeSheet;

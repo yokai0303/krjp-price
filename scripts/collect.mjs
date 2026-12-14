@@ -1,6 +1,6 @@
 // 유니클로 한국·일본 공식몰 상품/가격 수집 → data/uniqlo.json
 // GitHub Actions에서 몇 시간마다 실행
-import { writeFile, mkdir } from "node:fs/promises";
+import { writeFile, mkdir, readFile } from "node:fs/promises";
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
 const SITES = {
@@ -96,6 +96,24 @@ await mkdir("data", { recursive: true });
 const updated = new Date().toISOString();
 if (rows.length) {
   await writeFile("data/uniqlo.json", JSON.stringify({ updated, rate, fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krId", "jpId", "krPg", "jpPg", "imgs", "colors", "krRate", "krRc", "jpRate", "jpRc"], imgBase: IMG, items: rows }));
+}
+// 가격 기록: 가격이 바뀐 날만 [날짜, 한국가, 일본가]로 추가 (한국 시간 기준)
+if (rows.length) {
+  let hist = {};
+  try { hist = JSON.parse(await readFile("data/history.json", "utf8")); } catch {}
+  const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  let changed = 0;
+  for (const r of rows) {
+    const [code, , , krw, , jpy] = r;
+    const h = (hist[code] ||= []);
+    const last = h[h.length - 1];
+    if (last && last[1] === krw && last[2] === jpy) continue;
+    if (last && last[0] === day) h[h.length - 1] = [day, krw, jpy];
+    else h.push([day, krw, jpy]);
+    changed++;
+  }
+  await writeFile("data/history.json", JSON.stringify(hist));
+  console.log(`history: ${changed} changes, ${Object.keys(hist).length} products`);
 }
 await writeFile("data/status.json", JSON.stringify({ updated, rate, kr: kr.size, jp: jp.size, matched: used.size }, null, 1));
 console.log(`done: kr ${kr.size}, jp ${jp.size}, matched ${used.size}, rate ${rate}`);
