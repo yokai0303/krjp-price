@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>한일 가격비교</title>
-<meta name="description" content="유니클로·나이키·살로몬 한국·일본 공식몰 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
+<meta name="description" content="유니클로·나이키·살로몬·돈키호테 상품의 한국·일본 가격을 자동으로 모아 원화로 비교해 주는 가격비교 앱">
 <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -67,7 +67,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 </style>
 <style>
 .brands{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.brands button{min-height:52px;border-radius:14px;background:var(--card);border:1.5px solid transparent;color:var(--sub);padding:0 10px}
+.brands button{min-height:52px;border-radius:14px;white-space:nowrap;background:var(--card);border:1.5px solid transparent;color:var(--sub);padding:0 10px}
 .brands button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}
 .wm{font-weight:800;font-size:16px;letter-spacing:.02em}
 </style>
@@ -146,6 +146,9 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .hgrid div{display:grid;gap:1px}
 .lg{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:8px;position:sticky;bottom:0;background:var(--card);padding:10px 0 calc(8px + env(safe-area-inset-bottom));margin-top:4px;border-top:1px solid var(--line)}
+.note{background:color-mix(in srgb,var(--acc) 8%,transparent);color:var(--ink);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.5}
+.ph.dk{display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sub)}
+.acts .ghostb{background:var(--field);border-radius:12px;font-weight:600;font-size:14px;min-height:46px;white-space:normal;line-height:1.2;padding:0 6px}
 .acts a,.acts .btn{display:grid;place-items:center;min-height:46px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px}
 .acts a{background:var(--field)}
 </style>
@@ -225,7 +228,10 @@ const BRANDS={
   salomon:{name:'살로몬',file:'data/salomon.json',hist:'data/history-salomon.json',ph:'품번 (예: L47452900) 또는 상품명 (예: XT-6)',
     parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',type:[((a[10]||'').match(/\b\d\d(fw|ss)[a-z]*(FTW|ACC|APP)/i)||[''])[0].replace(/APP/i,'APX'),...((a[10]||'').match(/type:\S+|ボトムス|トップス|シューズ|アウター|ジャケット/g)||[])].join(' '),imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
     kr:d=>d.krH?`https://salomon.co.kr/products/${d.krH}`:`https://salomon.co.kr/search?type=product&q=${encodeURIComponent(d.code)}`,
-    jp:d=>d.jpH?`https://salomon.jp/products/${d.jpH}`:`https://salomon.jp/search?q=${encodeURIComponent(d.code)}`}
+    jp:d=>d.jpH?`https://salomon.jp/products/${d.jpH}`:`https://salomon.jp/search?q=${encodeURIComponent(d.code)}`},
+  donki:{name:'돈키호테',file:'data/donki.json',manual:true,ph:'상품명 (예: 동전파스, 휴족시간)',
+    parse:a=>{const v=(st.dk||{})[a.id]||{};return {code:a.id,nameKr:a.nameKr,nameJp:a.nameJp,cat:a.cat,med:a.med,kw:a.kw,krw:v.k||null,krwBase:v.k||null,jpy:v.y||null,jpyBase:v.y||null,img:'',imgs:[],colors:0}},
+    kr:d=>`https://www.coupang.com/np/search?q=${encodeURIComponent(d.kw||d.nameKr)}`,jp:()=>'#'}
 };
 if(!BRANDS[st.brand])st.brand='uniqlo';
 const CACHE={},META={};
@@ -252,7 +258,7 @@ function tab(c){$('tS').setAttribute('aria-selected',!c);$('tC').setAttribute('a
 $('tS').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
 
 /* 검색 */
-const CATS=[['shoes','신발'],['outer','아우터'],['top','상의'],['bottom','하의'],['acc','가방·잡화'],['etc','기타']];
+const CATS=[['med','의약품·건강'],['beauty','화장품'],['food','과자·식품'],['life','생활용품'],['shoes','신발'],['outer','아우터'],['top','상의'],['bottom','하의'],['acc','가방·잡화'],['etc','기타']];
 const RX={
   shoes:/FTW|[가-힣]화(\s|$|\))|신발|슈즈|덩크|에어 ?포스|에어 ?맥스|스니커|운동화|러닝화|축구화|농구화|골프화|등산화|트레일화|테니스화|워킹화|샌들|슬리퍼|부츠|슬라이드|뮬|클로그|스파이크|シューズ|スニーカー|サンダル|ブーツ|スライド|スパイク|FTW/i,
   acc:/엄브렐라|ACC|가방|백팩|토트|파우치|크로스백|숄더백|모자|캡|비니|햇|양말|삭스|장갑|글러브|머플러|스카프|넥워머|벨트|우산|선글라스|아이웨어|지갑|볼$|물병|보틀|バッグ|リュック|ポーチ|キャップ|ハット|ビーニー|ソックス|靴下|手袋|グローブ|マフラー|ストール|ベルト|傘|ボトル|ACC/i,
@@ -282,10 +288,25 @@ function results(){
   if(st.filter==='sale')r=r.filter(d=>(d.krw&&d.krw<d.krwBase)||(d.jpy&&d.jpy<d.jpyBase));
   if(st.filter==='both'||st.filter==='cheap')r=r.filter(d=>d.krw&&d.jpy);
   if(st.filter==='cheap')r=[...r].sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
-  else if(!q)r=[...r].filter(d=>d.krw&&d.jpy).sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
+  else if(!q&&!BRANDS[st.brand].manual)r=[...r].filter(d=>d.krw&&d.jpy).sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
   return r;
 }
+const DKC={med:'의약품·건강',beauty:'화장품',food:'식품',life:'생활'};
+function dkCard(d){
+  const jw=d.jpy?toW(d.jpy):null,p=d.krw&&jw?(d.krw-jw)/d.krw*100:null;
+  const inCart=st.cart.some(c=>c.code===d.code&&c.b==='donki');
+  return `<article class="card pr" data-open="${esc(d.code)}" data-b="donki"><div class="ph dk">${DKC[d.cat]||''}</div>
+  <div><div class="nm">${esc(d.nameKr)}<div class="small">${esc(d.nameJp)}</div></div>
+  <div class="grid3 num">
+    <div><span class="small">매장가</span><b>${jw?won(jw):'-'}</b>${d.jpy?`<em>${yen(d.jpy)}</em>`:''}</div>
+    <div><span class="small">쿠팡</span><b>${d.krw?won(d.krw):'-'}</b></div>
+    <div class="r"><span class="small">${p==null?'비교':p>=0?'일본이 쌈':'쿠팡이 쌈'}</span><b class="${p==null?'small':p>=0?'save':'lose'}">${p==null?'가격 입력':(p>=0?'-':'+')+Math.abs(p).toFixed(0)+'%'}</b></div>
+  </div>
+  <div class="foot"><button class="more2" data-open="${esc(d.code)}" data-b="donki">${p==null?'가격 넣고 비교하기':'자세히 보기'}</button>
+  <button class="add${inCart?' done':''}" data-code="${esc(d.code)}">${inCart?'담김':'담기'}</button></div></div></article>`;
+}
 function card(d){
+  if(d.b==='donki')return dkCard(d);
   const jw=d.jpy?toW(d.jpy):null;
   let diff='';
   if(d.krw&&jw){const p=(d.krw-jw)/d.krw*100;diff=`<div class="r"><span class="small">${p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p>=0?'save':'lose'}">${p>=0?'-':'+'}${Math.abs(p).toFixed(0)}%</b></div>`}
@@ -304,13 +325,15 @@ function card(d){
 function renderRes(){
   if(!DATA.length){$('res').innerHTML='<div class="card empty">상품을 불러오는 중이에요.</div>';$('resInfo').textContent='';$('moreBtn').hidden=true;return}
   const r=results(),q=$('q').value.trim();
-  $('resInfo').textContent=q?`'${q}' 검색 결과 ${r.length.toLocaleString()}개`:(st.filter==='all'?'일본이 더 싼 순서로 보여드려요':`${r.length.toLocaleString()}개`);
+  $('chips').hidden=!!BRANDS[st.brand].manual;
+  $('resInfo').textContent=BRANDS[st.brand].manual&&!q?'한국 여행객이 많이 사는 상품이에요. 매장 가격표와 쿠팡 가격을 넣으면 바로 비교돼요.':q?`'${q}' 검색 결과 ${r.length.toLocaleString()}개`:(st.filter==='all'?'일본이 더 싼 순서로 보여드려요':`${r.length.toLocaleString()}개`);
   $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>품번 6자리나 다른 이름으로 검색해 보세요.</div>';
   $('moreBtn').hidden=r.length<=shown;
 }
 async function openSheet(code,b){
   b=b||st.brand;if(!CACHE[b])await loadBrand(b,true);
   const d=(CACHE[b]||[]).find(x=>x.code===code);if(!d)return;
+  if(b==='donki')return openDonki(d);
   const imgs=d.imgs.length?d.imgs:(d.img?[d.img]:[]);
   const jw=d.jpy?toW(d.jpy):null,p=d.krw&&jw?(d.krw-jw)/d.krw*100:null;
   const inCart=st.cart.some(c=>c.code===d.code&&!c.manual&&(c.b||'uniqlo')===d.b);
@@ -350,6 +373,41 @@ async function openSheet(code,b){
   };
   drawHist(d);
 }
+function openDonki(d){
+  const inCart=st.cart.some(c=>c.code===d.code&&c.b==='donki');
+  $('pn').innerHTML=`<button class="x" id="shX" aria-label="닫기">×</button><div class="sc"><div class="pb" style="padding-top:22px">
+    <span class="badge" style="margin:0 0 8px;color:var(--sub);background:var(--field)">${DKC[d.cat]||''}</span>
+    <h3 style="padding-right:40px">${esc(d.nameKr)}</h3>
+    <div class="small">${esc(d.nameJp)}</div>
+    ${d.med?'<div class="note small">의약품이에요. 쿠팡에서는 정식 판매가 없거나 해외구매대행만 있을 수 있어요. 한국 반입은 개인 사용 목적의 적정 수량만 가능해요.</div>':''}
+    <div class="store" style="margin-top:16px">
+      <label for="stY">돈키호테 매장 가격표</label><div class="sty"><span>¥</span><input id="stY" type="number" inputmode="numeric" placeholder="가격표 엔화" value="${d.jpy||''}"></div>
+      <label for="stK" style="margin-top:4px">쿠팡 가격</label><div class="sty"><span>₩</span><input id="stK" type="number" inputmode="numeric" placeholder="아래 버튼으로 확인 후 입력" value="${d.krw||''}"></div>
+      <div class="small num" id="stR"></div>
+    </div>
+    <div class="acts">
+      <a href="${BRANDS.donki.kr(d)}" target="_blank" rel="noopener">쿠팡 가격 보기</a>
+      <button class="ghostb" id="cpJ">일본명 복사</button>
+      <button class="btn" id="shAdd">${inCart?'목록에서 빼기':'목록에 담기'}</button>
+    </div>
+  </div></div>`;
+  $('sh').hidden=false;document.body.style.overflow='hidden';
+  $('shX').onclick=()=>{closeSheet();renderAll()};
+  const upd=()=>{
+    const y=+$('stY').value||0,k=+$('stK').value||0,out=$('stR');
+    st.dk=st.dk||{};if(y||k)st.dk[d.code]={y,k};else delete st.dk[d.code];save();
+    d.jpy=d.jpyBase=y||null;d.krw=d.krwBase=k||null;
+    if(!y){out.innerHTML='매장 가격표의 엔화를 넣어 주세요.';return}
+    const w=toW(y),wf=toW(y/1.1);
+    if(!k){out.innerHTML=`<div class="str num"><span>그대로 사면</span><b>${won(w)}</b><span></span><span>면세 받으면</span><b>${won(wf)}</b><span></span></div><div style="margin-top:4px">쿠팡 가격을 넣으면 어디가 싼지 알려드려요.</div>`;return}
+    const line=(v,l)=>{const p=(k-v)/k*100;return `<span>${l}</span><b>${won(v)}</b><span class="r ${p>=0?'save':'lose'}">${p>=0?`${won(k-v)} 이득`:`${won(v-k)} 손해`}</span>`};
+    out.innerHTML=`<div class="str num">${line(w,'그대로 사면')}${line(wf,'면세 받으면')}</div><div style="margin-top:4px">면세는 같은 매장 하루 5,000엔(세전) 이상일 때 돼요.</div>`;
+  };
+  $('stY').oninput=upd;$('stK').oninput=upd;upd();
+  $('cpJ').onclick=async e=>{try{await navigator.clipboard.writeText(d.nameJp);e.target.textContent='복사했어요'}catch(_){e.target.textContent=d.nameJp}};
+  $('shAdd').onclick=()=>{toggleCart(d);closeSheet();renderAll()};
+  $('shX').focus();
+}
 const HIST={};
 function loadHist(b){if(!HIST[b])HIST[b]=fetch(BRANDS[b].hist+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).catch(()=>({}));return HIST[b]}
 async function drawHist(d){
@@ -375,7 +433,7 @@ async function drawHist(d){
   svg.innerHTML=`<path d="${path(x=>x[1])}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="${path(x=>x[2]&&toW(x[2]))}" fill="none" stroke="var(--good)" stroke-width="2"/>`;
 }
 function closeSheet(){$('sh').hidden=true;document.body.style.overflow=''}
-$('bd').onclick=closeSheet;
+$('bd').onclick=()=>{closeSheet();if(st.brand==='donki')renderAll()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)closeSheet()});
 function toggleCart(d){
   const i=st.cart.findIndex(c=>c.code===d.code&&!c.manual&&(c.b||'uniqlo')===d.b);
@@ -437,7 +495,7 @@ function loadBrand(b,quiet){
   if(CACHE[b])return Promise.resolve(CACHE[b]);
   return fetch(BRANDS[b].file+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
     const IB=j.imgBase||'';
-    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);d.cat=catOf(d);return d});
+    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);d.cat=d.cat||catOf(d);return d});
     META[b]=j;if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
     return CACHE[b];
   }).catch(()=>{CACHE[b]=null;return []});
@@ -452,7 +510,7 @@ async function showBrand(b){
   if(st.brand!==b)return;
   DATA=CACHE[b]||[];
   const j=META[b];
-  $('upd').textContent=j?.updated?`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신`:'데이터를 불러오지 못했어요';
+  $('upd').textContent=!j?'데이터를 불러오지 못했어요':BRANDS[b].manual?`${BRANDS[b].name} 인기 상품 ${DATA.length}개`:`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신`;
   shown=40;renderCats();renderAll();cartCount();
   if(st.cart.some(c=>c.b&&c.b!==b&&!c.manual))Object.keys(BRANDS).forEach(x=>{if(st.cart.some(c=>c.b===x))loadBrand(x)});
 }
