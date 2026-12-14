@@ -18,6 +18,13 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/probe.mjs || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe
+          retention-days: 1
+        continue-on-error: true
+      - run: rm -rf probe
       - run: node scripts/nike.mjs || true
       - run: node scripts/collect.mjs
       - name: 변경된 가격 저장
