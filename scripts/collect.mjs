@@ -43,7 +43,7 @@ async function collect(key) {
   for (const ver of ["v5", "v3"]) {
     let offset = 0, total = Infinity, pages = 0;
     while (offset < total && pages < 200) {
-      const url = `${s.base}/${ver}/${s.loc}/products?offset=${offset}&limit=${LIMIT}&httpFailure=true`;
+      const url = `${s.base}/${ver}/${s.loc}/products?path=%2C%2C%2C&offset=${offset}&limit=${LIMIT}&httpFailure=true`;
       const j = await getJson(url, s);
       if (pages === 0) debug[`${key}_${ver}`] = j ? JSON.stringify(j).slice(0, 4000) : null;
       const items = j?.result?.items;
