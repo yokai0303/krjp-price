@@ -93,6 +93,31 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .add.done{background:var(--ink);color:var(--bg)}
 .more{width:100%;margin-top:12px;border-radius:12px;background:var(--card);font-weight:600}
 .empty{text-align:center;color:var(--sub);padding:32px 20px}
+#res .pr{cursor:pointer}
+.more2{color:var(--sub);font-size:14px;min-height:36px;padding:0}
+.sh{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sh[hidden]{display:none!important}
+.bd{position:absolute;inset:0;background:#0006}
+.pn{position:relative;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;background:var(--card);border-radius:20px 20px 0 0;padding:0;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:700px){.sh{align-items:center}.pn{border-radius:20px;max-height:88vh}}
+.sc{overflow-y:auto;overscroll-behavior:contain;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+.x{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;min-height:36px;border-radius:50%;background:#0008;color:#fff;font-size:20px;line-height:1}
+.gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--field)}
+.gal img{flex:none;width:100%;aspect-ratio:3/4;max-height:50vh;object-fit:cover;scroll-snap-align:center}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--ink)}
+.pb{padding:16px 20px 0}
+.pb h3{font-size:21px;line-height:1.3;margin:0 0 2px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:16px 0}
+.cmp div{background:var(--field);border-radius:14px;padding:12px 14px;display:grid;gap:2px;align-content:start}
+.cmp b{font-size:20px}
+.verdict{border-radius:14px;padding:12px 14px;font-weight:600;margin-bottom:14px}
+.meta{display:flex;gap:4px 14px;flex-wrap:wrap;margin-bottom:16px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.acts a{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--field);font-weight:600;text-decoration:none;font-size:15px}
+.acts .btn{grid-column:1/-1;min-height:50px}
 </style>
 <section id="vS">
   <div class="sbar">
@@ -138,6 +163,8 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
   </div>
 </section>
 
+<div class="sh" id="sh" hidden><div class="bd" id="bd"></div><div class="pn" role="dialog" aria-modal="true" aria-label="상품 미리보기" id="pn"></div></div>
+
 <p class="small" style="margin:24px 4px 0">가격은 유니클로 한국·일본 공식몰 기준이며 몇 시간마다 자동 갱신돼요. 일본가는 세금 포함 가격이고, 실제 매장가·면세 조건과 다를 수 있어요.</p>
 </main>
 
@@ -155,8 +182,8 @@ let DATA=[],shown=40,autoRate=null,autoRateSrc='';
 
 const R=()=>(+st.rate||848)/100*(1+(+st.fee||0)/100);
 const toW=y=>y*R();
-const linkKr=c=>`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(c)}`;
-const linkJp=c=>`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(c)}`;
+const linkKr=(c,d)=>d&&d.krId?`https://www.uniqlo.com/kr/ko/products/${d.krId}/${d.krPg}`:`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(c)}`;
+const linkJp=(c,d)=>d&&d.jpId?`https://www.uniqlo.com/jp/ja/products/${d.jpId}/${d.jpPg}`:`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(c)}`;
 
 /* 설정 */
 $('gearBtn').onclick=()=>{const on=$('set').classList.toggle('on');$('gearBtn').setAttribute('aria-expanded',on)};
@@ -201,14 +228,14 @@ function card(d){
   if(d.krw&&jw){const p=(d.krw-jw)/d.krw*100;diff=`<div class="r"><span class="small">${p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p>=0?'save':'lose'}">${p>=0?'-':'+'}${Math.abs(p).toFixed(0)}%</b></div>`}
   else diff=`<div class="r"><span class="small">비교</span><b class="small">${d.krw?'일본 없음':'한국 없음'}</b></div>`;
   const inCart=st.cart.some(c=>c.code===d.code&&!c.manual);
-  return `<article class="card pr">${d.img?`<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+  return `<article class="card pr" data-open="${esc(d.code)}">${d.img?`<img src="${esc(d.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
   <div><div class="nm">${esc(d.nameKr||d.nameJp)}<div class="small">${esc(d.code)}${d.nameKr&&d.nameJp?' · '+esc(d.nameJp):''}</div></div>
   <div class="grid3 num">
     <div><span class="small">한국${d.krw&&d.krw<d.krwBase?'<span class="badge">세일</span>':''}</span><b>${d.krw?won(d.krw):'-'}</b></div>
     <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'-'}</b>${d.jpy?`<em>${yen(d.jpy)}</em>`:''}</div>
     ${diff}
   </div>
-  <div class="foot"><div class="lk"><a href="${linkKr(d.code)}" target="_blank" rel="noopener">한국몰</a><a href="${linkJp(d.code)}" target="_blank" rel="noopener">일본몰</a></div>
+  <div class="foot"><button class="more2" data-open="${esc(d.code)}">자세히 보기</button>
   <button class="add${inCart?' done':''}" data-code="${esc(d.code)}">${inCart?'담김':'담기'}</button></div></div></article>`;
 }
 function renderRes(){
@@ -218,13 +245,51 @@ function renderRes(){
   $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>품번 6자리나 다른 이름으로 검색해 보세요.</div>';
   $('moreBtn').hidden=r.length<=shown;
 }
-$('res').onclick=e=>{
-  const b=e.target.closest('.add');if(!b)return;
-  const d=DATA.find(x=>x.code===b.dataset.code);if(!d)return;
+function openSheet(code){
+  const d=DATA.find(x=>x.code===code);if(!d)return;
+  const imgs=d.imgs.length?d.imgs:(d.img?[d.img]:[]);
+  const jw=d.jpy?toW(d.jpy):null,p=d.krw&&jw?(d.krw-jw)/d.krw*100:null;
+  const inCart=st.cart.some(c=>c.code===d.code&&!c.manual);
+  const rate=d.krRc?`한국 리뷰 ★${(+d.krRate).toFixed(1)} (${d.krRc.toLocaleString()})`:'';
+  const rateJ=d.jpRc?`일본 리뷰 ★${(+d.jpRate).toFixed(1)} (${d.jpRc.toLocaleString()})`:'';
+  $('pn').innerHTML=`<button class="x" id="shX" aria-label="닫기">×</button><div class="sc">
+  ${imgs.length?`<div class="gal" id="gal">${imgs.map(u=>`<img src="${esc(u)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`).join('')}</div>${imgs.length>1?`<div class="dots" id="dots">${imgs.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`:''}`:''}
+  <div class="pb">
+    <h3>${esc(d.nameKr||d.nameJp)}</h3>
+    <div class="small">${esc(d.code)}${d.nameKr&&d.nameJp?' · '+esc(d.nameJp):''}</div>
+    <div class="cmp num">
+      <div><span class="small">한국${d.krw&&d.krw<d.krwBase?'<span class="badge">세일</span>':''}</span><b>${d.krw?won(d.krw):'판매 안 함'}</b>${d.krw&&d.krw<d.krwBase?`<span class="small"><s>${won(d.krwBase)}</s></span>`:''}</div>
+      <div><span class="small">일본${d.jpy&&d.jpy<d.jpyBase?'<span class="badge">세일</span>':''}</span><b>${jw?won(jw):'판매 안 함'}</b>${d.jpy?`<span class="small">${yen(d.jpy)}${d.jpy<d.jpyBase?` · <s>${yen(d.jpyBase)}</s>`:''}</span>`:''}</div>
+    </div>
+    ${p!=null?`<div class="verdict num" style="background:color-mix(in srgb,${p>=0?'var(--good)':'var(--acc)'} 12%,transparent);color:${p>=0?'var(--good)':'var(--acc)'}">${p>=0?`일본에서 사면 ${won(d.krw-jw)} 아껴요 (${p.toFixed(0)}%)`:`한국이 ${won(jw-d.krw)} 더 싸요 (${(-p).toFixed(0)}%)`}</div>`:''}
+    <div class="meta small">${d.colors?`<span>색상 ${d.colors}가지</span>`:''}${rate?`<span>${rate}</span>`:''}${rateJ?`<span>${rateJ}</span>`:''}</div>
+    <div class="acts">
+      ${d.krw?`<a href="${linkKr(d.code,d)}" target="_blank" rel="noopener">한국몰에서 보기</a>`:''}
+      ${d.jpy?`<a href="${linkJp(d.code,d)}" target="_blank" rel="noopener">일본몰에서 보기</a>`:''}
+      <button class="btn" id="shAdd">${inCart?'비교 목록에서 빼기':'비교 목록에 담기'}</button>
+    </div>
+  </div></div>`;
+  $('sh').hidden=false;document.body.style.overflow='hidden';
+  $('shX').onclick=closeSheet;
+  $('shAdd').onclick=()=>{toggleCart(d);closeSheet();renderAll()};
+  const g=$('gal'),dots=$('dots');
+  if(g&&dots)g.onscroll=()=>{const i=Math.round(g.scrollLeft/g.clientWidth);[...dots.children].forEach((x,k)=>x.classList.toggle('on',k===i))};
+  $('shX').focus();
+}
+function closeSheet(){$('sh').hidden=true;document.body.style.overflow=''}
+$('bd').onclick=closeSheet;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sh').hidden)closeSheet()});
+function toggleCart(d){
   const i=st.cart.findIndex(c=>c.code===d.code&&!c.manual);
   if(i>=0)st.cart.splice(i,1);
   else st.cart.unshift({code:d.code,name:d.nameKr||d.nameJp,kr:d.krw,jp:d.jpy,img:d.img,q:1});
-  save();b.classList.toggle('done',i<0);b.textContent=i<0?'담김':'담기';cartCount();
+  save();cartCount();return i<0;
+}
+$('res').onclick=e=>{
+  const b=e.target.closest('.add');
+  if(!b){const o=e.target.closest('[data-open]');if(o&&!e.target.closest('a'))openSheet(o.dataset.open);return}
+  const d=DATA.find(x=>x.code===b.dataset.code);if(!d)return;
+  const added=toggleCart(d);b.classList.toggle('done',added);b.textContent=added?'담김':'담기';
 };
 
 /* 비교 목록 */
@@ -240,7 +305,7 @@ function renderCart(){
     const kr=(c.kr||0)*c.q,jw=c.jp?toW(c.jp*tf)*c.q:0;
     if(c.kr&&c.jp){tk+=kr;tj+=jw}
     const p=c.kr&&c.jp?(kr-jw)/kr*100:null;
-    return `<article class="card pr">${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
+    return `<article class="card pr"${c.manual?'':` data-open="${esc(c.code)}"`}>${c.img?`<img src="${esc(c.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'<div class="ph"></div>'}
     <div><div class="nm">${esc(c.name||c.code||'상품')}<div class="small">${esc(c.code||'직접 입력')}</div></div>
     <div class="grid3 num"><div><span class="small">한국</span><b>${c.kr?won(kr):'-'}</b></div><div><span class="small">일본</span><b>${c.jp?won(jw):'-'}</b>${c.jp?`<em>${yen(c.jp*c.q)}</em>`:''}</div>
     <div class="r"><span class="small">${p==null?'비교':p>=0?'일본이 쌈':'한국이 쌈'}</span><b class="${p==null?'small':p>=0?'save':'lose'}">${p==null?'불가':(p>=0?'-':'+')+Math.abs(p).toFixed(0)+'%'}</b></div></div>
@@ -252,7 +317,7 @@ function renderCart(){
   $('tK').textContent=tk?won(tk):'-';$('tJ').textContent=tj?won(tj):'-';$('tN').textContent=st.cart.reduce((a,c)=>a+c.q,0)+'개';
 }
 $('cart').onclick=e=>{
-  const b=e.target.closest('button');if(!b)return;
+  const b=e.target.closest('button');if(!b){const o=e.target.closest('[data-open]');if(o)openSheet(o.dataset.open);return}
   if(b.dataset.del!=null){st.cart.splice(+b.dataset.del,1)}
   else if(b.dataset.i!=null){const c=st.cart[+b.dataset.i];c.q=Math.max(1,c.q+ +b.dataset.d)}
   save();renderCart();
@@ -271,7 +336,8 @@ function renderAll(){renderRes();if(!$('vC').hidden)renderCart()}
 
 /* 데이터 */
 fetch('data/uniqlo.json?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
-  DATA=(j.items||[]).map(a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],key:norm(a[1]+a[2])}));
+  const IB=j.imgBase||'';
+  DATA=(j.items||[]).map(a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0,key:norm(a[1]+a[2])}));
   if(j.updated){const t=new Date(j.updated);$('upd').textContent=`유니클로 ${DATA.length.toLocaleString()}개 · ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} 갱신`}
   else $('upd').textContent='첫 가격 수집 준비 중';
   if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');

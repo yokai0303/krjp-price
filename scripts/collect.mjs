@@ -52,7 +52,10 @@ async function collect(key) {
       for (const it of items) {
         const pr = priceOf(it.prices);
         if (!it.productId || pr.now == null) continue;
-        out.set(it.productId, { id: it.productId, code: code6(it.productId), name: it.name || "", now: Math.round(pr.now), base: Math.round(pr.base ?? pr.now), img: imgOf(it) });
+        const colors = (it.colors || []).map((c) => c.displayCode).filter(Boolean);
+        const imgs = it?.images?.main && typeof it.images.main === "object" && !Array.isArray(it.images.main)
+          ? Object.values(it.images.main).map((m) => m?.image).filter(Boolean).slice(0, 8) : [];
+        out.set(it.productId, { id: it.productId, pg: it.priceGroup || "00", code: code6(it.productId), name: it.name || "", now: Math.round(pr.now), base: Math.round(pr.base ?? pr.now), img: imgOf(it), imgs, colors: colors.length, rate: it?.rating?.average ?? null, rc: it?.rating?.count ?? 0 });
       }
       if (!items.length) break;
       offset += items.length; pages++;
@@ -66,6 +69,10 @@ async function collect(key) {
 
 const [kr, jp] = await Promise.all([collect("kr"), collect("jp")]);
 
+// 사진 주소는 공통 앞부분을 줄여서 저장
+const IMG = "https://image.uniqlo.com/UQ/ST3/";
+const pack = (a) => a.map((u) => (u.startsWith(IMG) ? u.slice(IMG.length) : u)).join("|");
+
 // 한국·일본을 품번(productId 또는 6자리 번호)으로 매칭
 const jpByCode = new Map();
 for (const v of jp.values()) if (!jpByCode.has(v.code)) jpByCode.set(v.code, v);
@@ -74,9 +81,9 @@ const used = new Set();
 for (const k of kr.values()) {
   const j = jp.get(k.id) || jpByCode.get(k.code);
   if (j) used.add(j.id);
-  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || ""]);
+  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || "", k.id, j?.id || "", k.pg, j?.pg || "", pack(k.imgs.length ? k.imgs : j?.imgs || []), Math.max(k.colors, j?.colors || 0), k.rate, k.rc, j?.rate ?? null, j?.rc ?? 0]);
 }
-for (const j of jp.values()) if (!used.has(j.id)) rows.push([j.code, "", j.name, null, null, j.now, j.base, j.img]);
+for (const j of jp.values()) if (!used.has(j.id)) rows.push([j.code, "", j.name, null, null, j.now, j.base, j.img, "", j.id, "", j.pg, pack(j.imgs), j.colors, null, 0, j.rate, j.rc]);
 
 let rate = null;
 try {
@@ -88,7 +95,7 @@ try {
 await mkdir("data", { recursive: true });
 const updated = new Date().toISOString();
 if (rows.length) {
-  await writeFile("data/uniqlo.json", JSON.stringify({ updated, rate, fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img"], items: rows }));
+  await writeFile("data/uniqlo.json", JSON.stringify({ updated, rate, fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krId", "jpId", "krPg", "jpPg", "imgs", "colors", "krRate", "krRc", "jpRate", "jpRc"], imgBase: IMG, items: rows }));
 }
-await writeFile("data/status.json", JSON.stringify({ updated, rate, kr: kr.size, jp: jp.size, matched: used.size, debug }, null, 1));
+await writeFile("data/status.json", JSON.stringify({ updated, rate, kr: kr.size, jp: jp.size, matched: used.size }, null, 1));
 console.log(`done: kr ${kr.size}, jp ${jp.size}, matched ${used.size}, rate ${rate}`);
