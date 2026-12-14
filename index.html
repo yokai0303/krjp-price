@@ -223,7 +223,7 @@ const BRANDS={
     kr:d=>d.krSlug?`https://www.nike.com/kr/t/${d.krSlug}/${d.code}`:`https://www.nike.com/kr/w?q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpSlug?`https://www.nike.com/jp/t/${d.jpSlug}/${d.code}`:`https://www.nike.com/jp/w?q=${encodeURIComponent(d.code)}`},
   salomon:{name:'살로몬',file:'data/salomon.json',hist:'data/history-salomon.json',ph:'품번 (예: L47452900) 또는 상품명 (예: XT-6)',
-    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',type:a[10]||'',imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
+    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',type:[((a[10]||'').match(/\b\d\d(fw|ss)[a-z]*(FTW|ACC|APP)/i)||[''])[0].replace(/APP/i,'APX'),...((a[10]||'').match(/type:\S+|ボトムス|トップス|シューズ|アウター|ジャケット/g)||[])].join(' '),imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
     kr:d=>d.krH?`https://salomon.co.kr/products/${d.krH}`:`https://salomon.co.kr/search?type=product&q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpH?`https://salomon.jp/products/${d.jpH}`:`https://salomon.jp/search?q=${encodeURIComponent(d.code)}`}
 };
@@ -254,11 +254,11 @@ $('tS').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
 /* 검색 */
 const CATS=[['shoes','신발'],['outer','아우터'],['top','상의'],['bottom','하의'],['acc','가방·잡화'],['etc','기타']];
 const RX={
-  shoes:/[가-힣]화(\s|$|\))|신발|슈즈|덩크|에어 ?포스|에어 ?맥스|스니커|운동화|러닝화|축구화|농구화|골프화|등산화|트레일화|테니스화|워킹화|샌들|슬리퍼|부츠|슬라이드|뮬|클로그|스파이크|シューズ|スニーカー|サンダル|ブーツ|スライド|スパイク|FTW/i,
-  acc:/가방|백팩|토트|파우치|크로스백|숄더백|모자|캡|비니|햇|양말|삭스|장갑|글러브|머플러|스카프|넥워머|벨트|우산|선글라스|아이웨어|지갑|볼$|물병|보틀|バッグ|リュック|ポーチ|キャップ|ハット|ビーニー|ソックス|靴下|手袋|グローブ|マフラー|ストール|ベルト|傘|ボトル|ACC/i,
-  bottom:/팬츠|바지|쇼츠|반바지|청바지|진$|스커트|레깅스|타이츠|조거|치노|슬랙스|트렁크|브리프|팬티|パンツ|ショーツ|スカート|ジーンズ|レギンス|タイツ|トランクス|ブリーフ/i,
-  outer:/재킷|자켓|코트|패딩|다운|파카|점퍼|블루종|베스트|조끼|플리스|후리스|아노락|바람막이|윈드브레이커|ジャケット|コート|ダウン|ブルゾン|ベスト|フリース|パーカー(?!.*スウェット)|ウインドブレーカー|アノラック|APJ/i,
-  top:/T\(|T$|T |UT|캐미솔|탱크|티셔츠|T셔츠|티$| 티|셔츠|니트|스웨터|맨투맨|스웨트|후디|후드|폴로|블라우스|탑|브라|이너|히트텍|에어리즘|카디건|가디건|저지|크루넥|터틀넥|롱슬리브|숏슬리브|Tシャツ|シャツ|ニット|セーター|スウェット|パーカ|ポロ|ブラ|カーディガン|タンクトップ|インナー|ヒートテック|エアリズム|TEE|APP/i};
+  shoes:/FTW|[가-힣]화(\s|$|\))|신발|슈즈|덩크|에어 ?포스|에어 ?맥스|스니커|운동화|러닝화|축구화|농구화|골프화|등산화|트레일화|테니스화|워킹화|샌들|슬리퍼|부츠|슬라이드|뮬|클로그|스파이크|シューズ|スニーカー|サンダル|ブーツ|スライド|スパイク|FTW/i,
+  acc:/엄브렐라|ACC|가방|백팩|토트|파우치|크로스백|숄더백|모자|캡|비니|햇|양말|삭스|장갑|글러브|머플러|스카프|넥워머|벨트|우산|선글라스|아이웨어|지갑|볼$|물병|보틀|バッグ|リュック|ポーチ|キャップ|ハット|ビーニー|ソックス|靴下|手袋|グローブ|マフラー|ストール|ベルト|傘|ボトル|ACC/i,
+  bottom:/ボトムス|팬츠|바지|쇼츠|반바지|청바지|진$|스커트|레깅스|타이츠|조거|치노|슬랙스|트렁크|브리프|팬티|パンツ|ショーツ|スカート|ジーンズ|レギンス|タイツ|トランクス|ブリーフ/i,
+  outer:/アウター|재킷|자켓|코트|패딩|다운|파카|점퍼|블루종|베스트|조끼|플리스|후리스|아노락|바람막이|윈드브레이커|ジャケット|コート|ダウン|ブルゾン|ベスト|フリース|パーカー(?!.*スウェット)|ウインドブレーカー|アノラック|APJ/i,
+  top:/トップス|APX|T\(|T$|T |UT|캐미솔|탱크|티셔츠|T셔츠|티$| 티|셔츠|니트|스웨터|맨투맨|스웨트|후디|후드|폴로|블라우스|탑|브라|이너|히트텍|에어리즘|카디건|가디건|저지|크루넥|터틀넥|롱슬리브|숏슬리브|Tシャツ|シャツ|ニット|セーター|スウェット|パーカ|ポロ|ブラ|カーディガン|タンクトップ|インナー|ヒートテック|エアリズム|TEE|APP/i};
 function catOf(d){const t=[d.nameKr,d.nameJp,d.sub||'',d.type||''].join(' ');for(const k of ['shoes','acc','bottom','outer','top'])if(RX[k].test(t))return k;return 'etc'}
 function renderCats(){
   const n={};for(const d of DATA)n[d.cat]=(n[d.cat]||0)+1;
