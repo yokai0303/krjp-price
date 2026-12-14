@@ -47,7 +47,7 @@ async function collect(key) {
       const prev = out.get(code);
       if (prev && prev.now <= now) continue;
       out.set(code, {
-        code, name: p.title || "", handle: p.handle, type: p.product_type || "",
+        code, name: p.title || "", handle: p.handle, type: [p.product_type, ...(p.tags || [])].filter(Boolean).join(" ").slice(0, 160),
         now: Math.round(now), base: Math.round(Math.max(base_, now)),
         img: p.images?.[0]?.src || "", imgs: (p.images || []).slice(0, 6).map((x) => x.src),
         soldout: !avail.length,
@@ -63,7 +63,7 @@ const [kr, jp] = await Promise.all([collect("kr"), collect("jp")]);
 const rows = [];
 for (const k of kr.values()) {
   const j = jp.get(k.code);
-  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || "", k.handle, j?.handle || "", k.type, (k.imgs.length ? k.imgs : j?.imgs || []).join("|")]);
+  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || "", k.handle, j?.handle || "", (k.type + " " + (j?.type || "")).trim(), (k.imgs.length ? k.imgs : j?.imgs || []).join("|")]);
 }
 for (const j of jp.values()) if (!kr.has(j.code)) rows.push([j.code, "", j.name, null, null, j.now, j.base, j.img, "", j.handle, j.type, j.imgs.join("|")]);
 const matched = rows.filter((r) => r[3] && r[5]).length;

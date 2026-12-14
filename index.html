@@ -82,6 +82,10 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 .chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
 .chips button{flex:none;min-height:36px;padding:0 14px;border-radius:18px;background:var(--card);color:var(--sub);font-size:14px;font-weight:600}
 .chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cats button{background:none;border-radius:0;padding:0 2px;margin-right:12px;min-height:36px;color:var(--sub);border-bottom:2px solid transparent;font-size:15px}
+.cats button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--ink)}
+.cats button span{font-weight:500;font-size:12px;color:var(--sub);margin-left:3px}
+.cats:empty{display:none}
 .list{display:grid;gap:10px}
 .pr{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start}
 .pr img,.pr .ph{width:72px;height:72px;border-radius:12px;object-fit:cover;background:var(--field)}
@@ -148,6 +152,7 @@ h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0}
 <section id="vS">
   <div class="sbar">
     <input id="q" type="search" placeholder="품번 6자리 또는 상품명 (예: 히트텍)" autocomplete="off" enterkeyhint="search">
+    <div class="chips cats" id="cats"></div>
     <div class="chips" id="chips"></div>
   </div>
   <div class="small" id="resInfo" style="margin:4px 4px 10px"></div>
@@ -218,7 +223,7 @@ const BRANDS={
     kr:d=>d.krSlug?`https://www.nike.com/kr/t/${d.krSlug}/${d.code}`:`https://www.nike.com/kr/w?q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpSlug?`https://www.nike.com/jp/t/${d.jpSlug}/${d.code}`:`https://www.nike.com/jp/w?q=${encodeURIComponent(d.code)}`},
   salomon:{name:'살로몬',file:'data/salomon.json',hist:'data/history-salomon.json',ph:'품번 (예: L47452900) 또는 상품명 (예: XT-6)',
-    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
+    parse:a=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krH:a[8]||'',jpH:a[9]||'',type:a[10]||'',imgs:(a[11]||'').split('|').filter(Boolean),colors:0}),
     kr:d=>d.krH?`https://salomon.co.kr/products/${d.krH}`:`https://salomon.co.kr/search?type=product&q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpH?`https://salomon.jp/products/${d.jpH}`:`https://salomon.jp/search?q=${encodeURIComponent(d.code)}`}
 };
@@ -247,6 +252,21 @@ function tab(c){$('tS').setAttribute('aria-selected',!c);$('tC').setAttribute('a
 $('tS').onclick=()=>tab(false);$('tC').onclick=()=>tab(true);
 
 /* 검색 */
+const CATS=[['shoes','신발'],['outer','아우터'],['top','상의'],['bottom','하의'],['acc','가방·잡화'],['etc','기타']];
+const RX={
+  shoes:/[가-힣]화(\s|$|\))|신발|슈즈|덩크|에어 ?포스|에어 ?맥스|스니커|운동화|러닝화|축구화|농구화|골프화|등산화|트레일화|테니스화|워킹화|샌들|슬리퍼|부츠|슬라이드|뮬|클로그|스파이크|シューズ|スニーカー|サンダル|ブーツ|スライド|スパイク|FTW/i,
+  acc:/가방|백팩|토트|파우치|크로스백|숄더백|모자|캡|비니|햇|양말|삭스|장갑|글러브|머플러|스카프|넥워머|벨트|우산|선글라스|아이웨어|지갑|볼$|물병|보틀|バッグ|リュック|ポーチ|キャップ|ハット|ビーニー|ソックス|靴下|手袋|グローブ|マフラー|ストール|ベルト|傘|ボトル|ACC/i,
+  bottom:/팬츠|바지|쇼츠|반바지|청바지|진$|스커트|레깅스|타이츠|조거|치노|슬랙스|트렁크|브리프|팬티|パンツ|ショーツ|スカート|ジーンズ|レギンス|タイツ|トランクス|ブリーフ/i,
+  outer:/재킷|자켓|코트|패딩|다운|파카|점퍼|블루종|베스트|조끼|플리스|후리스|아노락|바람막이|윈드브레이커|ジャケット|コート|ダウン|ブルゾン|ベスト|フリース|パーカー(?!.*スウェット)|ウインドブレーカー|アノラック|APJ/i,
+  top:/T\(|T$|T |UT|캐미솔|탱크|티셔츠|T셔츠|티$| 티|셔츠|니트|스웨터|맨투맨|스웨트|후디|후드|폴로|블라우스|탑|브라|이너|히트텍|에어리즘|카디건|가디건|저지|크루넥|터틀넥|롱슬리브|숏슬리브|Tシャツ|シャツ|ニット|セーター|スウェット|パーカ|ポロ|ブラ|カーディガン|タンクトップ|インナー|ヒートテック|エアリズム|TEE|APP/i};
+function catOf(d){const t=[d.nameKr,d.nameJp,d.sub||'',d.type||''].join(' ');for(const k of ['shoes','acc','bottom','outer','top'])if(RX[k].test(t))return k;return 'etc'}
+function renderCats(){
+  const n={};for(const d of DATA)n[d.cat]=(n[d.cat]||0)+1;
+  const list=CATS.filter(([k])=>n[k]);
+  if(st.cat!=='all'&&!n[st.cat])st.cat='all';
+  $('cats').innerHTML=list.length<2?'':[['all','전체']].concat(list).map(([k,l])=>`<button data-c="${k}" aria-pressed="${(st.cat||'all')===k}">${l}<span>${(k==='all'?DATA.length:n[k]).toLocaleString()}</span></button>`).join('');
+}
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.cat=b.dataset.c;save();[...$('cats').children].forEach(x=>x.setAttribute('aria-pressed',x===b));shown=40;renderRes()};
 const FILTERS=[['all','전체'],['cheap','일본이 싼 순'],['sale','세일 중'],['both','양쪽 다 있는 것']];
 $('chips').innerHTML=FILTERS.map(([k,l])=>`<button data-f="${k}" aria-pressed="${st.filter===k}">${l}</button>`).join('');
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.filter=b.dataset.f;save();[...$('chips').children].forEach(x=>x.setAttribute('aria-pressed',x===b));shown=40;renderRes()};
@@ -257,6 +277,7 @@ const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
 function results(){
   const q=norm($('q').value);
   let r=DATA;
+  if(st.cat&&st.cat!=='all')r=r.filter(d=>d.cat===st.cat);
   if(q)r=r.filter(d=>d.code.includes(q)||d.key.includes(q));
   if(st.filter==='sale')r=r.filter(d=>(d.krw&&d.krw<d.krwBase)||(d.jpy&&d.jpy<d.jpyBase));
   if(st.filter==='both'||st.filter==='cheap')r=r.filter(d=>d.krw&&d.jpy);
@@ -416,7 +437,7 @@ function loadBrand(b,quiet){
   if(CACHE[b])return Promise.resolve(CACHE[b]);
   return fetch(BRANDS[b].file+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
     const IB=j.imgBase||'';
-    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);return d});
+    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);d.cat=catOf(d);return d});
     META[b]=j;if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
     return CACHE[b];
   }).catch(()=>{CACHE[b]=null;return []});
@@ -426,17 +447,17 @@ async function showBrand(b){
   [...$('brands').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===b));
   $('q').placeholder=BRANDS[b].ph;
   $('upd').textContent=`${BRANDS[b].name} 불러오는 중…`;
-  DATA=[];renderRes();
+  DATA=[];$('cats').innerHTML='';renderRes();
   await loadBrand(b);
   if(st.brand!==b)return;
   DATA=CACHE[b]||[];
   const j=META[b];
   $('upd').textContent=j?.updated?`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신`:'데이터를 불러오지 못했어요';
-  shown=40;renderAll();cartCount();
+  shown=40;renderCats();renderAll();cartCount();
   if(st.cart.some(c=>c.b&&c.b!==b&&!c.manual))Object.keys(BRANDS).forEach(x=>{if(st.cart.some(c=>c.b===x))loadBrand(x)});
 }
 $('brands').innerHTML=Object.entries(BRANDS).map(([k,v])=>`<button data-b="${k}" aria-pressed="${k===st.brand}"><span class="wm wm-${k}">${v.name}</span></button>`).join('');
-$('brands').onclick=e=>{const x=e.target.closest('button');if(x&&x.dataset.b!==st.brand){$('q').value='';showBrand(x.dataset.b)}};
+$('brands').onclick=e=>{const x=e.target.closest('button');if(x&&x.dataset.b!==st.brand){$('q').value='';st.cat='all';showBrand(x.dataset.b)}};
 showBrand(st.brand);
 fetch('https://open.er-api.com/v6/latest/JPY').then(r=>r.json()).then(j=>{if(j?.rates?.KRW)setAutoRate(Math.round(j.rates.KRW*10000)/100,'실시간 환율 (open.er-api.com)')}).catch(()=>{});
 cartCount();
