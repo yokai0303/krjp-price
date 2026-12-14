@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-14T06:52:39.981Z",
+ "updated": "2026-12-14T06:54:03.295Z",
  "rate": 821.87,
  "kr": 0,
  "jp": 0,
@@ -8,6 +8,6 @@
   "kr_v5": "{\"status\":\"ok\",\"result\":{\"aggregation\":{\"colors\":[],\"flags\":[],\"plds\":[],\"sizes\":[],\"categories\":{\"l1\":[],\"l2\":[],\"l3\":[],\"l4\":[]},\"priceRange\":[],\"ratingRange\":[]},\"items\":[],\"pagination\":{\"total\":0,\"offset\":0,\"count\":0},\"relaxedQueries\":[],\"relaxedQueryItems\":[]}}",
   "jp_v5": "{\"status\":\"ok\",\"result\":{\"aggregation\":{\"colors\":[],\"flags\":[],\"plds\":[],\"sizes\":[],\"categories\":{\"l1\":[],\"l2\":[],\"l3\":[],\"l4\":[]},\"priceRange\":[],\"ratingRange\":[]},\"items\":[],\"pagination\":{\"total\":0,\"offset\":0,\"count\":0},\"relaxedQueries\":[],\"relaxedQueryItems\":[]}}",
   "kr_v3": "{\"_status\":404,\"_text\":\"\"}",
-  "jp_v3": "{\"status\":\"nok\",\"error\":{\"id\":\"f3ec6760-f78a-11f1-a48d-ad3b382abba0\",\"httpStatusCode\":404,\"code\":0,\"details\":[]}}"
+  "jp_v3": "{\"status\":\"nok\",\"error\":{\"id\":\"259c4870-f78b-11f1-a48d-ad3b382abba0\",\"httpStatusCode\":404,\"code\":0,\"details\":[]}}"
  }
 }
