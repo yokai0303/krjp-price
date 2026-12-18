@@ -59,7 +59,16 @@ async function collect(key) {
   return out;
 }
 
-const [kr, jp] = await Promise.all([collect("kr"), collect("jp")]);
+let [kr, jp] = await Promise.all([collect("kr"), collect("jp")]);
+
+// 한국몰 목록이 막히면 마지막으로 정상 수집한 한국 가격을 그대로 유지 (덮어쓰지 않음)
+let prev = null, krUpdated = new Date().toISOString();
+try { prev = JSON.parse(await readFile("data/salomon.json", "utf8")); } catch {}
+if (!kr.size && prev) {
+  krUpdated = prev.krUpdated || "2026-12-15T13:49:32.554Z";
+  for (const r of prev.items || []) if (r[3]) kr.set(r[0], { code: r[0], name: r[1], now: r[3], base: r[4], img: r[7], handle: r[8], type: r[10] || "", imgs: (r[11] || "").split("|").filter(Boolean), soldout: false });
+  console.log(`salomon kr blocked: kept ${kr.size} items from ${krUpdated}`);
+}
 const rows = [];
 for (const k of kr.values()) {
   const j = jp.get(k.code);
@@ -71,7 +80,7 @@ console.log(`salomon done: kr ${kr.size}, jp ${jp.size}, matched ${matched}`);
 
 if (rows.length) {
   const updated = new Date().toISOString();
-  await writeFile("data/salomon.json", JSON.stringify({ updated, brand: "salomon", fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krHandle", "jpHandle", "type", "imgs"], items: rows }));
+  await writeFile("data/salomon.json", JSON.stringify({ updated, krUpdated, brand: "salomon", fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krHandle", "jpHandle", "type", "imgs"], items: rows }));
   let hist = {};
   try { hist = JSON.parse(await readFile("data/history-salomon.json", "utf8")); } catch {}
   const day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);

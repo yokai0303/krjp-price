@@ -510,7 +510,7 @@ async function showBrand(b){
   if(st.brand!==b)return;
   DATA=CACHE[b]||[];
   const j=META[b];
-  $('upd').textContent=!j?'데이터를 불러오지 못했어요':BRANDS[b].manual?`${BRANDS[b].name} 인기 상품 ${DATA.length}개`:`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신`;
+  $('upd').textContent=!j?'데이터를 불러오지 못했어요':BRANDS[b].manual?`${BRANDS[b].name} 인기 상품 ${DATA.length}개`:`${BRANDS[b].name} ${DATA.length.toLocaleString()}개 · ${fmtT(new Date(j.updated))} 갱신${j.krUpdated&&new Date(j.updated)-new Date(j.krUpdated)>864e5?` · 한국가 ${new Date(j.krUpdated).getMonth()+1}/${new Date(j.krUpdated).getDate()} 기준`:''}`;
   shown=40;renderCats();renderAll();cartCount();
   if(st.cart.some(c=>c.b&&c.b!==b&&!c.manual))Object.keys(BRANDS).forEach(x=>{if(st.cart.some(c=>c.b===x))loadBrand(x)});
 }
