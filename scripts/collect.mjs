@@ -55,7 +55,7 @@ async function collect(key) {
         const colors = (it.colors || []).map((c) => c.displayCode).filter(Boolean);
         const imgs = it?.images?.main && typeof it.images.main === "object" && !Array.isArray(it.images.main)
           ? Object.values(it.images.main).map((m) => m?.image).filter(Boolean).slice(0, 8) : [];
-        out.set(it.productId, { id: it.productId, pg: it.priceGroup || "00", code: code6(it.productId), name: it.name || "", now: Math.round(pr.now), base: Math.round(pr.base ?? pr.now), img: imgOf(it), imgs, colors: colors.length, rate: it?.rating?.average ?? null, rc: it?.rating?.count ?? 0 });
+        out.set(it.productId, { id: it.productId, pg: it.priceGroup || "00", code: code6(it.productId), name: it.name || "", now: Math.round(pr.now), base: Math.round(pr.base ?? pr.now), img: imgOf(it), imgs, colors: colors.length, rate: it?.rating?.average ?? null, rc: it?.rating?.count ?? 0, g: String(it.genderName || it.genderCategory || it.gender || "").toUpperCase() });
       }
       if (!items.length) break;
       offset += items.length; pages++;
@@ -81,9 +81,9 @@ const used = new Set();
 for (const k of kr.values()) {
   const j = jp.get(k.id) || jpByCode.get(k.code);
   if (j) used.add(j.id);
-  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || "", k.id, j?.id || "", k.pg, j?.pg || "", pack(k.imgs.length ? k.imgs : j?.imgs || []), Math.max(k.colors, j?.colors || 0), k.rate, k.rc, j?.rate ?? null, j?.rc ?? 0]);
+  rows.push([k.code, k.name, j?.name || "", k.now, k.base, j?.now ?? null, j?.base ?? null, k.img || j?.img || "", k.id, j?.id || "", k.pg, j?.pg || "", pack(k.imgs.length ? k.imgs : j?.imgs || []), Math.max(k.colors, j?.colors || 0), k.rate, k.rc, j?.rate ?? null, j?.rc ?? 0, k.g || j?.g || ""]);
 }
-for (const j of jp.values()) if (!used.has(j.id)) rows.push([j.code, "", j.name, null, null, j.now, j.base, j.img, "", j.id, "", j.pg, pack(j.imgs), j.colors, null, 0, j.rate, j.rc]);
+for (const j of jp.values()) if (!used.has(j.id)) rows.push([j.code, "", j.name, null, null, j.now, j.base, j.img, "", j.id, "", j.pg, pack(j.imgs), j.colors, null, 0, j.rate, j.rc, j.g || ""]);
 
 let rate = null;
 try {
@@ -95,7 +95,7 @@ try {
 await mkdir("data", { recursive: true });
 const updated = new Date().toISOString();
 if (rows.length) {
-  await writeFile("data/uniqlo.json", JSON.stringify({ updated, rate, fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krId", "jpId", "krPg", "jpPg", "imgs", "colors", "krRate", "krRc", "jpRate", "jpRc"], imgBase: IMG, items: rows }));
+  await writeFile("data/uniqlo.json", JSON.stringify({ updated, rate, fields: ["code", "nameKr", "nameJp", "krw", "krwBase", "jpy", "jpyBase", "img", "krId", "jpId", "krPg", "jpPg", "imgs", "colors", "krRate", "krRc", "jpRate", "jpRc", "gender"], imgBase: IMG, items: rows }));
 }
 // 가격 기록: 가격이 바뀐 날만 [날짜, 한국가, 일본가]로 추가 (한국 시간 기준)
 if (rows.length) {

@@ -218,7 +218,7 @@ const R=()=>(+st.rate||848)/100*(1+(+st.fee||0)/100);
 const toW=y=>y*R();
 const BRANDS={
   uniqlo:{name:'유니클로',file:'data/uniqlo.json',hist:'data/history.json',ph:'품번 6자리 또는 상품명 (예: 히트텍)',
-    parse:(a,IB)=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0}),
+    parse:(a,IB)=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0,sub:({MEN:'남성',WOMEN:'여성',KIDS:'키즈',BABY:'베이비',UNISEX:'남녀공용'})[String(a[18]||'').toUpperCase()]||''}),
     kr:d=>d.krId?`https://www.uniqlo.com/kr/ko/products/${d.krId}/${d.krPg}`:`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpId?`https://www.uniqlo.com/jp/ja/products/${d.jpId}/${d.jpPg}`:`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(d.code)}`},
   nike:{name:'나이키',file:'data/nike.json',hist:'data/history-nike.json',ph:'품번 (예: CW2288-111) 또는 상품명',
@@ -280,11 +280,64 @@ let tmr;$('q').oninput=()=>{clearTimeout(tmr);tmr=setTimeout(()=>{shown=40;rende
 $('moreBtn').onclick=()=>{shown+=40;renderRes()};
 
 const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+/* 일상 한국어 → 쇼핑몰 표기(한국어·일본어·영어) */
+const SYN=[
+ ['양말','삭스','ソックス','靴下','sock'],
+ ['바지','팬츠','パンツ','pants','슬랙스','조거'],
+ ['반바지','쇼츠','하프팬츠','ショーツ','short'],
+ ['티','티셔츠','t셔츠','tシャツ','tee','크루넥t','ut'],
+ ['반팔','숏슬리브','반소매','半袖','short sleeve'],
+ ['긴팔','롱슬리브','긴소매','長袖','long sleeve'],
+ ['후드','후디','파카','パーカ','hoodie'],
+ ['패딩','다운','퍼프테크','패디드','ダウン','パデット','puffer','down'],
+ ['잠바','점퍼','재킷','자켓','블루종','ジャケット','ブルゾン','jacket'],
+ ['바람막이','윈드브레이커','아노락','ウインドブレーカー','windbreaker','windrunner'],
+ ['신발','슈즈','스니커즈','운동화','シューズ','スニーカー','shoe','sneaker'],
+ ['운동화','스니커즈','러닝화','트레이닝화','シューズ','スニーカー'],
+ ['슬리퍼','슬라이드','샌들','サンダル','スライド','slide'],
+ ['속옷','이너','트렁크','브리프','복서','브라','インナー','トランクス','ブリーフ'],
+ ['팬티','브리프','트렁크','쇼츠','ショーツ','ブリーフ'],
+ ['내복','히트텍','ヒートテック','타이츠','레깅스'],
+ ['발열내의','히트텍','ヒートテック'],
+ ['모자','캡','햇','비니','버킷','キャップ','ハット','ビーニー','cap','hat'],
+ ['가방','백','백팩','토트','숄더','バッグ','リュック','bag'],
+ ['장갑','글러브','手袋','グローブ','glove'],
+ ['목도리','머플러','스카프','넥워머','マフラー','ストール'],
+ ['조끼','베스트','ベスト','vest'],
+ ['치마','스커트','スカート','skirt'],
+ ['청바지','진','데님','ジーンズ','デニム','jean'],
+ ['셔츠','남방','シャツ','shirt'],
+ ['니트','스웨터','가디건','카디건','ニット','セーター','カーディガン'],
+ ['맨투맨','스웨트셔츠','스웨트','スウェット','sweatshirt'],
+ ['트레이닝복','트랙','저지','ジャージ','track'],
+ ['레깅스','타이츠','レギンス','タイツ','legging'],
+ ['잠옷','파자마','라운지','パジャマ','ラウンジ'],
+ ['수영복','스윔','水着','swim'],
+ ['원피스','드레스','ワンピース','dress'],
+ ['코트','コート','coat'],
+ ['플리스','후리스','フリース','fleece'],
+ ['아기','베이비','ベビー','baby'],
+ ['아이','키즈','어린이','キッズ','kid'],
+ ['남자','남성','맨','メンズ','men','남녀공용'],
+ ['여자','여성','우먼','ウィメンズ','women','남녀공용'],
+ ['선크림','썬크림','자외선','uv','日焼け止め'],
+ ['파스','동전파스','로이히','ロイヒ'],
+ ['젤리','곤약','ゼリー'],
+ ['안약','점안액','目薬'],
+ ['진통제','이브','eve'],
+].map(g=>g.map(norm));
+function terms(q){
+  return String(q||'').trim().split(/\s+/).filter(Boolean).map(w=>{
+    const n=norm(w),alts=new Set([n]);
+    for(const g of SYN)if(g.some(x=>x===n||(n.length>=2&&x.length>=2&&(x.startsWith(n)&&n.length>=x.length-1))))g.forEach(x=>alts.add(x));
+    return [...alts];
+  });
+}
 function results(){
-  const q=norm($('q').value);
+  const q=norm($('q').value),T=terms($('q').value);
   let r=DATA;
   if(st.cat&&st.cat!=='all')r=r.filter(d=>d.cat===st.cat);
-  if(q)r=r.filter(d=>d.code.includes(q)||d.key.includes(q));
+  if(q)r=r.filter(d=>norm(d.code).includes(q)||d.key.includes(q)||T.every(alts=>alts.some(a=>d.key.includes(a))));
   if(st.filter==='sale')r=r.filter(d=>(d.krw&&d.krw<d.krwBase)||(d.jpy&&d.jpy<d.jpyBase));
   if(st.filter==='both'||st.filter==='cheap')r=r.filter(d=>d.krw&&d.jpy);
   if(st.filter==='cheap')r=[...r].sort((a,b)=>toW(a.jpy)/a.krw-toW(b.jpy)/b.krw);
@@ -327,7 +380,7 @@ function renderRes(){
   const r=results(),q=$('q').value.trim();
   $('chips').hidden=!!BRANDS[st.brand].manual;
   $('resInfo').textContent=BRANDS[st.brand].manual&&!q?'한국 여행객이 많이 사는 상품이에요. 매장 가격표와 쿠팡 가격을 넣으면 바로 비교돼요.':q?`'${q}' 검색 결과 ${r.length.toLocaleString()}개`:(st.filter==='all'?'일본이 더 싼 순서로 보여드려요':`${r.length.toLocaleString()}개`);
-  $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>품번 6자리나 다른 이름으로 검색해 보세요.</div>';
+  $('res').innerHTML=r.slice(0,shown).map(card).join('')||'<div class="card empty">찾는 상품이 없어요.<br>다른 이름이나 품번으로 검색해 보세요.</div>';
   $('moreBtn').hidden=r.length<=shown;
 }
 async function openSheet(code,b){
@@ -495,7 +548,7 @@ function loadBrand(b,quiet){
   if(CACHE[b])return Promise.resolve(CACHE[b]);
   return fetch(BRANDS[b].file+'?'+Date.now().toString().slice(0,-5)).then(r=>r.json()).then(j=>{
     const IB=j.imgBase||'';
-    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm(d.code+d.nameKr+d.nameJp);d.cat=d.cat||catOf(d);return d});
+    CACHE[b]=(j.items||[]).map(a=>{const d=BRANDS[b].parse(a,IB);d.b=b;d.key=norm([d.code,d.nameKr,d.nameJp,d.sub||'',d.kw||''].join(' '));d.cat=d.cat||catOf(d);return d});
     META[b]=j;if(j.rate&&!autoRate)setAutoRate(j.rate,'수집 시점 환율');
     return CACHE[b];
   }).catch(()=>{CACHE[b]=null;return []});
