@@ -218,7 +218,7 @@ const R=()=>(+st.rate||848)/100*(1+(+st.fee||0)/100);
 const toW=y=>y*R();
 const BRANDS={
   uniqlo:{name:'유니클로',file:'data/uniqlo.json',hist:'data/history.json',ph:'품번 6자리 또는 상품명 (예: 히트텍)',
-    parse:(a,IB)=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0,sub:({MEN:'남성',WOMEN:'여성',KIDS:'키즈',BABY:'베이비',UNISEX:'남녀공용'})[String(a[18]||'').toUpperCase()]||''}),
+    parse:(a,IB)=>({code:a[0],nameKr:a[1],nameJp:a[2],krw:a[3],krwBase:a[4],jpy:a[5],jpyBase:a[6],img:a[7],krId:a[8]||'',jpId:a[9]||'',krPg:a[10]||'00',jpPg:a[11]||'00',imgs:(a[12]||'').split('|').filter(Boolean).map(u=>u.startsWith('http')?u:IB+u),colors:a[13]||0,krRate:a[14],krRc:a[15]||0,jpRate:a[16],jpRc:a[17]||0,sub:({MEN:'남성',WOMEN:'여성',KIDS:'키즈',BABY:'베이비',UNISEX:'남녀공용','メンズ':'남성','ウィメンズ':'여성','キッズ':'키즈','ベビー':'베이비','男女兼用':'남녀공용'})[String(a[18]||'').toUpperCase()]||''}),
     kr:d=>d.krId?`https://www.uniqlo.com/kr/ko/products/${d.krId}/${d.krPg}`:`https://www.uniqlo.com/kr/ko/search?q=${encodeURIComponent(d.code)}`,
     jp:d=>d.jpId?`https://www.uniqlo.com/jp/ja/products/${d.jpId}/${d.jpPg}`:`https://www.uniqlo.com/jp/ja/search?q=${encodeURIComponent(d.code)}`},
   nike:{name:'나이키',file:'data/nike.json',hist:'data/history-nike.json',ph:'품번 (예: CW2288-111) 또는 상품명',
